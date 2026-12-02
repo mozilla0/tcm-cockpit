@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCM-Cockpit – klickbarer Prototyp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#0F6CBD}a:hover{color:#0C5598}
+button{font-family:inherit;cursor:pointer}
+button:disabled{cursor:default}
+select,input,textarea{font-family:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #0F6CBD;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="tpl">
+<div style="min-height: 100vh; background: #F5F6F8; font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: #1B1D22; font-size: 14px; line-height: 1.45">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px; background: #FFFFFF; border-bottom: 1px solid #E1E3E8">
+    <div style="display: flex; align-items: center; gap: 10px; flex: 1 1 auto">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#0F6CBD"></rect><path d="M8 14.5l4 4 8-9" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span style="font-weight: 700; font-size: 16px">TCM-Cockpit</span>
+      <span style="color: #5B606B; font-size: 13px">Demo mit 8 simulierten Tenants</span>
+    </div>
+    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5B606B">Tenant
+      <select value="{{tenantFilter}}" onChange="{{pickTenant}}" style="height: 36px; padding: 0 10px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 14px; color: #1B1D22">
+        <option value="alle">Alle Tenants</option>
+        <sc-for list="{{tenants}}" as="t" hint-placeholder-count="8"><option value="{{t.id}}">{{t.name}}</option></sc-for>
+      </select>
+    </label>
+    <div style="width: 36px; height: 36px; border-radius: 50%; background: #EBF3FC; color: #0F6CBD; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px" aria-label="Angemeldet als Matthias Hummler">MH</div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-start">
+    <nav aria-label="Hauptnavigation" style="flex: 1 1 200px; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+        <button type="button" onClick="{{n.pick}}" style="text-align: left; height: 40px; padding: 0 14px; border: 0; border-radius: 6px; font-size: 14px; background: {{n.bg}}; color: {{n.color}}; font-weight: {{n.weight}}">{{n.label}}</button>
+      </sc-for>
+      <div style="margin-top: 16px; padding: 12px 14px; border-radius: 8px; background: #FFFFFF; border: 1px solid #E1E3E8; font-size: 12px; color: #5B606B; display: flex; flex-direction: column; gap: 6px">
+        <div><span style="font-weight: 600; color: #1B1D22">Simulierte Zeit</span><br/>{{nowText}}</div>
+        <div><span style="font-weight: 600; color: #1B1D22">Nächster Monitor-Lauf</span><br/>{{nextRunText}}</div>
+        <button type="button" onClick="{{simulate}}" style="height: 36px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600; font-size: 13px">Lauf simulieren</button>
+        <button type="button" onClick="{{resetSim}}" style="height: 32px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 12px; color: #1B1D22">Zurücksetzen</button>
+      </div>
+    </nav>
+
+    <main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box">
+
+      <sc-if value="{{hasRunMsg}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 8px; background: #EBF3FC; color: #0F3F75; margin-bottom: 20px; font-size: 13px">
+          <span style="flex: 1 1 300px"><strong>{{runTitle}}</strong> {{runMsg}}</span>
+          <button type="button" onClick="{{closeRunMsg}}" style="height: 28px; padding: 0 10px; border: 1px solid #9CC3EA; border-radius: 6px; background: #FFFFFF; font-size: 12px">Schliessen</button>
+        </div>
+      </sc-if>
+
+      
+      <sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
+        <h1 style="margin: 0 0 4px; font-size: 24px">Übersicht</h1>
+        <p style="margin: 0 0 20px; color: #5B606B">Stand des letzten Monitor-Laufs vom {{lastRunText}}</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px">
+          <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; padding: 16px"><div style="color: #5B606B; font-size: 13px">Tenants</div><div style="font-size: 28px; font-weight: 700">{{kpi.tenants}}</div><div style="font-size: 12px; color: #5B606B">{{kpi.tenantsSub}}</div></div>
+          <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; padding: 16px"><div style="color: #5B606B; font-size: 13px">Aktive Drifts</div><div style="font-size: 28px; font-weight: 700; color: #A4262C">{{kpi.active}}</div><div style="font-size: 12px; color: #5B606B">{{kpi.activeSub}}</div></div>
+          <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; padding: 16px"><div style="color: #5B606B; font-size: 13px">Behoben (30 Tage)</div><div style="font-size: 28px; font-weight: 700; color: #0E6B0E">{{kpi.fixed}}</div><div style="font-size: 12px; color: #5B606B">Historie im Cockpit gesichert</div></div>
+          <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; padding: 16px"><div style="color: #5B606B; font-size: 13px">Snapshots im Archiv</div><div style="font-size: 28px; font-weight: 700">{{kpi.snaps}}</div><div style="font-size: 12px; color: #5B606B">{{kpi.snapsSub}}</div></div>
+        </div>
+        <h2 style="margin: 0 0 12px; font-size: 16px">Tenants</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-bottom: 28px">
+          <sc-for list="{{tenantCards}}" as="t" hint-placeholder-count="8">
+            <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+                <div style="min-width: 0"><div style="font-weight: 600">{{t.name}}</div><div style="font-size: 12px; color: #5B606B">{{t.domain}}</div></div>
+                <span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 10px; white-space: nowrap; background: {{t.badgeBg}}; color: {{t.badgeColor}}">{{t.badge}}</span>
+              </div>
+              <div style="font-size: 12px; color: #5B606B">{{t.wlText}}</div>
+              <div style="font-size: 12px; color: #5B606B">Ressourcen pro Tag {{t.resText}}</div>
+              <div style="height: 6px; background: #EEF0F3; border-radius: 3px"><div style="height: 6px; border-radius: 3px; background: #0F6CBD; width: {{t.resPct}}"></div></div>
+              <button type="button" onClick="{{t.open}}" style="align-self: flex-start; height: 32px; padding: 0 12px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">{{t.openLabel}}</button>
+            </div>
+          </sc-for>
+        </div>
+        <h2 style="margin: 0 0 12px; font-size: 16px">Aktive Drifts</h2>
+        <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; overflow-x: auto">
+          <sc-for list="{{activeDrifts}}" as="d" hint-placeholder-count="6">
+            <button type="button" onClick="{{d.open}}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px 16px; border: 0; border-bottom: 1px solid #EEF0F3; background: #FFFFFF; font-size: 14px; color: #1B1D22">
+              <span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 10px; background: #FDECEC; color: #A4262C">aktiv</span>
+              <span style="flex: 1 1 240px; font-weight: 500">{{d.resource}}</span>
+              <span style="color: #5B606B; font-size: 13px">{{d.tenantName}} · {{d.workload}}</span>
+              <span style="color: #5B606B; font-size: 13px">seit {{d.sinceText}}</span>
+            </button>
+          </sc-for>
+          <sc-if value="{{noActive}}" hint-placeholder-val="{{ false }}"><div style="padding: 20px 16px; color: #0E6B0E">Alle Tenants entsprechen ihren Baselines.</div></sc-if>
+        </div>
+      </sc-if>
+
+      
+      <sc-if value="{{isTenants}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px">
+          <h1 style="margin: 0; font-size: 24px">Tenants</h1>
+          <button type="button" onClick="{{toggleOnboarding}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600; font-size: 14px">Tenant hinzufügen</button>
+        </div>
+        <sc-if value="{{showOnboarding}}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FFFFFF; border: 1px solid #C9DDF2; border-radius: 10px; padding: 20px; margin-bottom: 20px">
+            <h2 style="margin: 0 0 4px; font-size: 16px">Onboarding: Seeblick Hotel AG</h2>
+            <p style="margin: 0 0 16px; color: #5B606B; font-size: 13px">Ein globaler Admin des Kunden meldet sich einmalig an. Danach läuft alles app-only mit Zertifikat.</p>
+            <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px">
+              <li><strong>Admin-Consent</strong> für die Cockpit-App erteilt <span style="color: #0E6B0E; font-weight: 600">· erledigt</span></li>
+              <li><strong>TCM-Dienstprinzipal</strong> (03b07b79-…) und «M365 Admin Services» angelegt <span style="color: #0E6B0E; font-weight: 600">· erledigt</span></li>
+              <li><strong>Leserechte pro Workload</strong> zuweisen: Entra, Exchange, Teams <span style="color: #8A3B00; font-weight: 600">· Exchange fehlt noch</span></li>
+              <li><strong>Test-Snapshot</strong> mit 3 Ressourcen <span style="color: #5B606B">· wartet</span></li>
+            </ol>
+            <div style="display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap">
+              <button type="button" style="height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600">Exchange-Berechtigung zuweisen</button>
+              <button type="button" onClick="{{toggleOnboarding}}" style="height: 36px; padding: 0 16px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF">Schliessen</button>
+            </div>
+          </div>
+        </sc-if>
+        <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse; min-width: 860px; font-size: 14px">
+            <thead><tr style="text-align: left; color: #5B606B; font-size: 12px; border-bottom: 1px solid #E1E3E8">
+              <th style="padding: 12px 16px; font-weight: 600">Kunde</th><th style="padding: 12px 16px; font-weight: 600">Status</th><th style="padding: 12px 16px; font-weight: 600">Workloads</th><th style="padding: 12px 16px; font-weight: 600">Monitore</th><th style="padding: 12px 16px; font-weight: 600">Ressourcen / Tag</th><th style="padding: 12px 16px; font-weight: 600">Snapshots Dez.</th><th style="padding: 12px 16px; font-weight: 600">Aktive Drifts</th><th style="padding: 12px 16px"></th>
+            </tr></thead>
+            <tbody>
+              <sc-for list="{{tenants}}" as="t" hint-placeholder-count="8">
+                <tr style="border-bottom: 1px solid #EEF0F3">
+                  <td style="padding: 12px 16px"><div style="font-weight: 600">{{t.name}}</div><div style="font-size: 12px; color: #5B606B">{{t.domain}}</div></td>
+                  <td style="padding: 12px 16px"><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 10px; background: {{t.statusBg}}; color: {{t.statusColor}}">{{t.status}}</span></td>
+                  <td style="padding: 12px 16px; font-size: 13px">{{t.wlText}}</td>
+                  <td style="padding: 12px 16px">{{t.monitors}}</td>
+                  <td style="padding: 12px 16px">{{t.resText}}</td>
+                  <td style="padding: 12px 16px">{{t.snapQuota}}</td>
+                  <td style="padding: 12px 16px; font-weight: 600; color: {{t.driftColor}}">{{t.drifts}}</td>
+                  <td style="padding: 12px 16px"><button type="button" onClick="{{t.open}}" style="height: 30px; padding: 0 10px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 12px">{{t.openLabel}}</button></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </sc-if>
+
+      
+      <sc-if value="{{isSnapshots}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px">
+          <h1 style="margin: 0; font-size: 24px">Snapshots · {{cur.name}}</h1>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" onClick="{{compareSelected}}" disabled="{{compareDisabled}}" style="height: 36px; padding: 0 16px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 14px; color: {{compareColor}}">{{compareLabel}}</button>
+            <button type="button" onClick="{{toggleNewSnap}}" disabled="{{curIsOnboarding}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600; font-size: 14px">Neuer Snapshot</button>
+          </div>
+        </div>
+        <p style="margin: 0 0 16px; color: #5B606B">Zwei Stände anhaken zum Vergleichen, oder einen Stand öffnen. TCM behält Snapshots 7 Tage, das Cockpit-Archiv unbegrenzt.</p>
+        <sc-if value="{{filterIsAll}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px">
+            <sc-for list="{{tenantChips}}" as="c" hint-placeholder-count="8">
+              <button type="button" onClick="{{c.pick}}" style="height: 32px; padding: 0 12px; border-radius: 16px; font-size: 13px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.color}}">{{c.name}}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{showNewSnap}}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FFFFFF; border: 1px solid #C9DDF2; border-radius: 10px; padding: 20px; margin-bottom: 20px">
+            <h2 style="margin: 0 0 12px; font-size: 16px">Neuer Snapshot für {{cur.name}}</h2>
+            <label style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; font-size: 13px; color: #5B606B">Bezeichnung
+              <input type="text" value="Manuell: vor Change" style="height: 36px; padding: 0 10px; border: 1px solid #C9CDD4; border-radius: 6px; font-size: 14px; color: #1B1D22; max-width: 420px"/>
+            </label>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-bottom: 14px">
+              <sc-for list="{{cur.wlCounts}}" as="w" hint-placeholder-count="4">
+                <label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked="{{ true }}"/>{{w.label}}</label>
+              </sc-for>
+            </div>
+            <div style="font-size: 13px; color: #5B606B; margin-bottom: 14px">{{cur.quotaText}}</div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <button type="button" onClick="{{startSnap}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600">Snapshot starten</button>
+              <button type="button" onClick="{{toggleNewSnap}}" style="height: 36px; padding: 0 16px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF">Abbrechen</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; overflow-x: auto">
+          <sc-for list="{{snapshots}}" as="s" hint-placeholder-count="6">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid #EEF0F3; background: {{s.rowBg}}">
+              <input type="checkbox" checked="{{s.checked}}" onChange="{{s.toggle}}" aria-label="Snapshot {{s.dateText}} auswählen" style="width: 18px; height: 18px"/>
+              <div style="flex: 1 1 260px; min-width: 0">
+                <div style="font-weight: 600">{{s.dateText}}</div>
+                <div style="font-size: 13px; color: #5B606B">{{s.label}} · {{s.count}} Ressourcen</div>
+              </div>
+              <span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 10px; background: {{s.whereBg}}; color: {{s.whereColor}}">{{s.where}}</span>
+              <button type="button" onClick="{{s.open}}" style="height: 32px; padding: 0 12px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Öffnen</button>
+            </div>
+          </sc-for>
+          <sc-if value="{{noSnaps}}" hint-placeholder-val="{{ false }}"><div style="padding: 20px 16px; color: #5B606B">Noch keine Snapshots: das Onboarding dieses Tenants ist nicht abgeschlossen.</div></sc-if>
+        </div>
+      </sc-if>
+
+      
+      <sc-if value="{{isViewer}}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{goSnapshots}}" style="border: 0; background: none; color: #0F6CBD; padding: 0; margin-bottom: 8px; font-size: 13px">← Zurück zu den Snapshots</button>
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px">
+          <h1 style="margin: 0; font-size: 24px">{{cur.name}} · Stand vom {{openSnap.dateText}}</h1>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" onClick="{{compareWithCurrent}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600">Mit neuestem Stand vergleichen</button>
+            <button type="button" onClick="{{baselineFromSnap}}" style="height: 36px; padding: 0 16px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF">Als Baseline übernehmen</button>
+            <button type="button" style="height: 36px; padding: 0 16px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF">JSON herunterladen</button>
+          </div>
+        </div>
+        <sc-if value="{{openIsArchive}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 12px 16px; border-radius: 8px; background: #FDF0E6; color: #8A3B00; margin-bottom: 16px; font-size: 13px"><strong>Historischer Stand aus dem Cockpit-Archiv.</strong> In TCM ist dieser Snapshot bereits gelöscht (nach 7 Tagen).</div>
+        </sc-if>
+        <p style="margin: 0 0 16px; color: #5B606B">{{openSnap.label}} · {{openSnap.count}} Ressourcen · {{viewerDiffCount}} weichen vom aktuellen Stand ab</p>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{viewerResources}}" as="r" hint-placeholder-count="6">
+            <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; padding: 14px 16px">
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 8px">
+                <span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #EEF0F3; color: #3D424C">{{r.wl}}</span>
+                <span style="font-weight: 600">{{r.name}}</span>
+                <span style="font-size: 12px; color: #5B606B; font-family: ui-monospace, Consolas, monospace">{{r.type}}</span>
+                <sc-if value="{{r.differs}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #FDF0E6; color: #8A3B00">heute anders: {{r.nowValue}}</span></sc-if>
+              </div>
+              <div style="font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: #1B1D22; word-break: break-word">{{r.prop}}: <span style="color: #0F6CBD">{{r.value}}</span></div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      
+      <sc-if value="{{isCompare}}" hint-placeholder-val="{{ false }}">
+        <h1 style="margin: 0 0 16px; font-size: 24px">Vergleich · {{cur.name}}</h1>
+        <sc-if value="{{filterIsAll}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px">
+            <sc-for list="{{tenantChips}}" as="c" hint-placeholder-count="8">
+              <button type="button" onClick="{{c.pick}}" style="height: 32px; padding: 0 12px; border-radius: 16px; font-size: 13px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.color}}">{{c.name}}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{canCompare}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; padding: 16px; margin-bottom: 16px">
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5B606B">Stand A
+              <select value="{{compareA}}" onChange="{{pickA}}" style="height: 36px; padding: 0 10px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 14px; color: #1B1D22; min-width: 260px">
+                <sc-for list="{{snapOptions}}" as="o" hint-placeholder-count="6"><option value="{{o.id}}">{{o.text}}</option></sc-for>
+              </select>
+            </label>
+            <button type="button" onClick="{{swap}}" aria-label="Stände tauschen" style="height: 36px; width: 40px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 16px">⇄</button>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5B606B">Stand B
+              <select value="{{compareB}}" onChange="{{pickB}}" style="height: 36px; padding: 0 10px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 14px; color: #1B1D22; min-width: 260px">
+                <sc-for list="{{snapOptions}}" as="o" hint-placeholder-count="6"><option value="{{o.id}}">{{o.text}}</option></sc-for>
+              </select>
+            </label>
+            <label style="display: flex; gap: 8px; align-items: center; height: 36px; margin-left: auto"><input type="checkbox" checked="{{onlyChanges}}" onChange="{{toggleOnlyChanges}}"/>Nur Unterschiede</label>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px">
+            <span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: #FDF0E6; color: #8A3B00">{{diffCounts.mod}} geändert</span>
+            <span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: #E9F5E9; color: #0E6B0E">{{diffCounts.add}} neu</span>
+            <span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: #FDECEC; color: #A4262C">{{diffCounts.del}} entfernt</span>
+            <span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 12px; background: #EEF0F3; color: #3D424C">{{diffCounts.same}} unverändert</span>
+          </div>
+          <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; overflow-x: auto">
+            <table style="width: 100%; border-collapse: collapse; min-width: 820px; font-size: 13px">
+              <thead><tr style="text-align: left; color: #5B606B; font-size: 12px; border-bottom: 1px solid #E1E3E8">
+                <th style="padding: 12px 16px; font-weight: 600">Änderung</th><th style="padding: 12px 16px; font-weight: 600">Ressource</th><th style="padding: 12px 16px; font-weight: 600">Eigenschaft</th><th style="padding: 12px 16px; font-weight: 600">{{compareALabel}}</th><th style="padding: 12px 16px; font-weight: 600">{{compareBLabel}}</th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{diffRows}}" as="d" hint-placeholder-count="6">
+                  <tr style="border-bottom: 1px solid #EEF0F3; vertical-align: top">
+                    <td style="padding: 12px 16px"><span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 10px; background: {{d.bg}}; color: {{d.color}}; white-space: nowrap">{{d.kind}}</span></td>
+                    <td style="padding: 12px 16px"><div style="font-weight: 600">{{d.name}}</div><div style="font-size: 12px; color: #5B606B">{{d.wl}}</div></td>
+                    <td style="padding: 12px 16px; font-family: ui-monospace, Consolas, monospace">{{d.prop}}</td>
+                    <td style="padding: 12px 16px; font-family: ui-monospace, Consolas, monospace; word-break: break-word; background: {{d.aBg}}">{{d.a}}</td>
+                    <td style="padding: 12px 16px; font-family: ui-monospace, Consolas, monospace; word-break: break-word; background: {{d.bBg}}">{{d.b}}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+            <sc-if value="{{noDiff}}" hint-placeholder-val="{{ false }}"><div style="padding: 20px 16px; color: #0E6B0E">Keine Unterschiede zwischen den beiden Ständen.</div></sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{cannotCompare}}" hint-placeholder-val="{{ false }}"><div style="padding: 20px; background: #FFFFFF; border: 1px dashed #C9CDD4; border-radius: 10px; color: #5B606B">Für einen Vergleich braucht dieser Tenant mindestens zwei Snapshots.</div></sc-if>
+      </sc-if>
+
+      
+      <sc-if value="{{isBaselines}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px">
+          <h1 style="margin: 0; font-size: 24px">Baselines</h1>
+          <button type="button" onClick="{{openWizard}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600">Neue Vorlage</button>
+        </div>
+
+        <sc-if value="{{showWizard}}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FFFFFF; border: 1px solid #C9DDF2; border-radius: 10px; padding: 20px; margin-bottom: 20px">
+            <h2 style="margin: 0 0 4px; font-size: 16px">Neue Baseline-Vorlage</h2>
+            <p style="margin: 0 0 14px; color: #5B606B; font-size: 13px">Schritt {{wizStepNo}} von 3 · {{wizStepName}}</p>
+
+            <sc-if value="{{wizStep1}}" hint-placeholder-val="{{ true }}">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+                <sc-for list="{{wizSources}}" as="w" hint-placeholder-count="3">
+                  <button type="button" onClick="{{w.pick}}" style="text-align: left; padding: 14px 16px; border-radius: 10px; background: {{w.bg}}; border: {{w.border}}; color: #1B1D22; font-size: 14px">
+                    <div style="font-weight: 600; margin-bottom: 4px">{{w.title}}</div>
+                    <div style="font-size: 13px; color: #5B606B">{{w.text}}</div>
+                  </button>
+                </sc-for>
+              </div>
+              <sc-if value="{{wizIsSnap}}" hint-placeholder-val="{{ true }}">
+                <label style="display: flex; flex-direction: column; gap: 4px; margin-top: 14px; font-size: 13px; color: #5B606B; max-width: 520px">Referenz-Snapshot (ein sauber konfigurierter Tenant)
+                  <select value="{{wizSnapKey}}" onChange="{{pickWizSnap}}" style="height: 36px; padding: 0 10px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 14px; color: #1B1D22">
+                    <sc-for list="{{wizSnapOptions}}" as="o" hint-placeholder-count="6"><option value="{{o.id}}">{{o.text}}</option></sc-for>
+                  </select>
+                </label>
+              </sc-if>
+              <sc-if value="{{wizIsImport}}" hint-placeholder-val="{{ false }}">
+                <label style="display: flex; flex-direction: column; gap: 4px; margin-top: 14px; font-size: 13px; color: #5B606B">M365DSC-Konfiguration (.ps1) oder TCM-Baseline (.json)
+                  <textarea rows="6" style="padding: 10px; border: 1px solid #C9CDD4; border-radius: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #1B1D22">EXOTransportRule 'ExternerHinweis'
+{
+    Identity              = 'Externer Hinweis'
+    Enabled               = $True
+    ApplyHtmlDisclaimerText = $ConfigurationData.NonNodeData.DisclaimerText
+    Ensure                = 'Present'
+}</textarea>
+                </label>
+                <div style="font-size: 12px; color: #5B606B; margin-top: 6px">Die TCM-Ressourcen folgen dem M365DSC-Schema (Identity, Ensure …). Das Cockpit wandelt Blöcke in resourceType + properties um.</div>
+              </sc-if>
+            </sc-if>
+
+            <sc-if value="{{wizStep2}}" hint-placeholder-val="{{ false }}">
+              <p style="margin: 0 0 10px; font-size: 13px">Quelle: <strong>{{wizSourceText}}</strong>. Anhaken, was überwacht werden soll. Werte mit { } werden pro Tenant als Parameter gesetzt.</p>
+              <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px">
+                <sc-for list="{{wizItems}}" as="r" hint-placeholder-count="8">
+                  <label style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid #EEF0F3; border-radius: 6px; background: {{r.bg}}">
+                    <input type="checkbox" checked="{{r.on}}" onChange="{{r.toggle}}"/>
+                    <span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #EEF0F3; color: #3D424C">{{r.wl}}</span>
+                    <span style="font-weight: 500">{{r.name}}</span>
+                    <span style="font-size: 12px; color: #5B606B; font-family: ui-monospace, Consolas, monospace">{{r.prop}} = {{r.value}}</span>
+                  </label>
+                </sc-for>
+              </div>
+              <div style="font-size: 13px; color: {{wizQuotaColor}}">{{wizQuotaText}}</div>
+            </sc-if>
+
+            <sc-if value="{{wizStep3}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-wrap: wrap; gap: 16px">
+                <div style="flex: 1 1 260px">
+                  <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px">Zuweisen an</div>
+                  <sc-for list="{{wizTenants}}" as="t" hint-placeholder-count="7">
+                    <label style="display: flex; gap: 8px; align-items: center; padding: 4px 0; font-size: 13px"><input type="checkbox" checked="{{t.on}}" onChange="{{t.toggle}}"/>{{t.name}} <span style="color: #5B606B">· {{t.param}}</span></label>
+                  </sc-for>
+                </div>
+                <div style="flex: 1 1 340px; min-width: 0">
+                  <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px">Vorschau: Request an TCM (pro Tenant)</div>
+                  <pre style="margin: 0; padding: 12px; background: #1B1D22; color: #E8EAED; border-radius: 8px; font-size: 12px; overflow-x: auto; white-space: pre">{{wizJson}}</pre>
+                </div>
+              </div>
+            </sc-if>
+
+            <div style="display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap">
+              <sc-if value="{{wizCanBack}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{wizBack}}" style="height: 36px; padding: 0 16px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF">Zurück</button></sc-if>
+              <button type="button" onClick="{{wizNext}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600">{{wizNextLabel}}</button>
+              <button type="button" onClick="{{closeWizard}}" style="height: 36px; padding: 0 16px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF">Abbrechen</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{baselines}}" as="b" hint-placeholder-count="3">
+              <button type="button" onClick="{{b.pick}}" style="text-align: left; padding: 14px 16px; border-radius: 10px; background: #FFFFFF; border: {{b.border}}; font-size: 14px; color: #1B1D22">
+                <div style="font-weight: 600">{{b.name}} <span style="font-weight: 400; color: #5B606B">· {{b.verText}}</span></div>
+                <div style="font-size: 12px; color: #5B606B">{{b.count}} Ressourcen · Quelle: {{b.source}}</div>
+                <div style="font-size: 12px; color: #5B606B">{{b.assignedText}}</div>
+              </button>
+            </sc-for>
+          </div>
+          <div style="flex: 3 1 440px; min-width: 0; background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; padding: 20px">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px">
+              <h2 style="margin: 0; font-size: 18px">{{bl.name}}</h2>
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5B606B">Version
+                <select value="{{blVersion}}" onChange="{{pickBlVersion}}" style="height: 32px; padding: 0 8px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px; color: #1B1D22">
+                  <sc-for list="{{bl.versions}}" as="v" hint-placeholder-count="3"><option value="{{v.id}}">{{v.text}}</option></sc-for>
+                </select>
+              </label>
+            </div>
+            <sc-if value="{{blOldVersion}}" hint-placeholder-val="{{ false }}">
+              <div style="padding: 10px 14px; border-radius: 8px; background: #FDF0E6; color: #8A3B00; margin-bottom: 12px; font-size: 13px">Ältere Version, nur lesbar. <strong>Wiederherstellen</strong> erstellt daraus eine neue Version; TCM löscht dabei die Drift-Historie des Monitors, das Cockpit archiviert sie vorher.</div>
+            </sc-if>
+            <h3 style="margin: 8px 0 8px; font-size: 14px">Ressourcen und geprüfte Eigenschaften ({{blResCount}})</h3>
+            <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px">
+              <sc-for list="{{blResources}}" as="r" hint-placeholder-count="6">
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid #EEF0F3; border-radius: 6px">
+                  <span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #EEF0F3; color: #3D424C">{{r.wl}}</span>
+                  <span style="font-weight: 500">{{r.name}}</span>
+                  <span style="font-size: 12px; color: #5B606B; font-family: ui-monospace, Consolas, monospace">{{r.prop}} = {{r.soll}}</span>
+                </div>
+              </sc-for>
+            </div>
+            <h3 style="margin: 0 0 8px; font-size: 14px">Parameter pro Tenant</h3>
+            <div style="overflow-x: auto">
+              <table style="width: 100%; border-collapse: collapse; min-width: 480px; font-size: 13px">
+                <thead><tr style="text-align: left; color: #5B606B; font-size: 12px; border-bottom: 1px solid #E1E3E8"><th style="padding: 8px">Tenant</th><th style="padding: 8px">{breakGlassAccount}</th><th style="padding: 8px">{disclaimerText}</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{blParams}}" as="p" hint-placeholder-count="6">
+                    <tr style="border-bottom: 1px solid #EEF0F3"><td style="padding: 8px">{{p.name}}</td><td style="padding: 8px; font-family: ui-monospace, Consolas, monospace">{{p.bg}}</td><td style="padding: 8px">{{p.disc}}</td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap">
+              <button type="button" style="height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600">{{blSaveLabel}}</button>
+              <button type="button" style="height: 36px; padding: 0 16px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF">Versionen vergleichen</button>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      
+      <sc-if value="{{isDrifts}}" hint-placeholder-val="{{ false }}">
+        <h1 style="margin: 0 0 16px; font-size: 24px">Drifts{{driftTitleSuffix}}</h1>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px" role="group" aria-label="Status-Filter">
+          <sc-for list="{{statusChips}}" as="c" hint-placeholder-count="3">
+            <button type="button" onClick="{{c.pick}}" style="height: 32px; padding: 0 14px; border-radius: 16px; font-size: 13px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.color}}; font-weight: 600">{{c.label}}</button>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <div style="flex: 3 1 420px; min-width: 0; background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; overflow-x: auto">
+            <sc-for list="{{driftList}}" as="d" hint-placeholder-count="6">
+              <button type="button" onClick="{{d.open}}" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 12px 16px; border: 0; border-bottom: 1px solid #EEF0F3; background: {{d.rowBg}}; font-size: 14px; color: #1B1D22">
+                <span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 10px; background: {{d.badgeBg}}; color: {{d.badgeColor}}">{{d.status}}</span>
+                <span style="flex: 1 1 200px"><span style="font-weight: 600; display: block">{{d.resource}}</span><span style="font-size: 12px; color: #5B606B">{{d.tenantName}} · {{d.workload}}</span></span>
+                <span style="font-size: 12px; color: #5B606B">{{d.when}}</span>
+              </button>
+            </sc-for>
+            <sc-if value="{{noDrifts}}" hint-placeholder-val="{{ false }}">
+              <div style="padding: 24px 16px; color: #5B606B">Keine Drifts für diese Auswahl.</div>
+            </sc-if>
+          </div>
+          <div style="flex: 2 1 320px; min-width: 0">
+            <sc-if value="{{hasDrift}}" hint-placeholder-val="{{ true }}">
+              <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; padding: 20px">
+                <div style="font-size: 12px; color: #5B606B">{{drift.tenantName}} · {{drift.workload}}</div>
+                <h2 style="margin: 2px 0 4px; font-size: 18px">{{drift.resource}}</h2>
+                <div style="font-size: 12px; color: #5B606B; font-family: ui-monospace, Consolas, monospace; margin-bottom: 16px">{{drift.type}}</div>
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px">
+                  <div style="padding: 10px 12px; border-radius: 8px; background: #E9F5E9"><div style="font-size: 12px; color: #0E6B0E; font-weight: 600">Soll (Baseline)</div><div style="font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-word">{{drift.soll}}</div></div>
+                  <div style="padding: 10px 12px; border-radius: 8px; background: #FDECEC"><div style="font-size: 12px; color: #A4262C; font-weight: 600">Ist (Tenant)</div><div style="font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-word">{{drift.ist}}</div></div>
+                </div>
+                <div style="font-size: 12px; color: #5B606B; margin-bottom: 16px">Eigenschaft <span style="font-family: ui-monospace, Consolas, monospace">{{drift.prop}}</span> · Baseline «{{drift.baseline}}»</div>
+                <h3 style="margin: 0 0 8px; font-size: 14px">Verlauf</h3>
+                <ul style="margin: 0 0 16px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                  <sc-for list="{{drift.history}}" as="h" hint-placeholder-count="3"><li>{{h.text}}</li></sc-for>
+                </ul>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 8px; background: #F5F6F8; font-size: 12px; color: #3D424C; margin-bottom: 16px">
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l5.5 2v4.2c0 3.2-2.3 5.6-5.5 6.8C4.8 13.3 2.5 10.9 2.5 7.7V3.5z" fill="none" stroke="#0F6CBD" stroke-width="1.4"></path></svg>
+                  <strong style="color: #1B1D22">Microsoft Sentinel</strong>
+                  <span style="font-weight: 600; padding: 2px 8px; border-radius: 10px; background: {{drift.sevBg}}; color: {{drift.sevColor}}">Schweregrad {{drift.severity}}</span>
+                  <span style="flex: 1 1 100%">{{drift.sentinel}}</span>
+                </div>
+                <sc-if value="{{drift.isExcepted}}" hint-placeholder-val="{{ false }}">
+                  <div style="padding: 10px 12px; border-radius: 8px; border: 1px solid #C9CDD4; font-size: 13px; margin-bottom: 16px">
+                    <div style="font-weight: 600; margin-bottom: 2px">Ausnahme aktiv bis {{drift.excUntil}}</div>
+                    <div style="color: #5B606B">{{drift.excText}}</div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{showExcForm}}" hint-placeholder-val="{{ false }}">
+                  <div style="padding: 14px; border-radius: 8px; border: 1px solid #C9DDF2; background: #F7FAFE; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px">
+                    <div style="font-weight: 600; font-size: 14px">Ausnahme erfassen</div>
+                    <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5B606B">Begründung (Pflicht)
+                      <input type="text" value="{{excForm.reason}}" onChange="{{excReason}}" style="height: 34px; padding: 0 10px; border: 1px solid #C9CDD4; border-radius: 6px; font-size: 13px; color: #1B1D22"/>
+                    </label>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px">
+                      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5B606B; flex: 1 1 140px">Gültig für
+                        <select value="{{excForm.days}}" onChange="{{excDays}}" style="height: 34px; padding: 0 8px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px; color: #1B1D22">
+                          <option value="30">30 Tage</option><option value="90">90 Tage</option><option value="180">180 Tage (Maximum)</option>
+                        </select>
+                      </label>
+                      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5B606B; flex: 1 1 180px">Geltungsbereich
+                        <select value="{{excForm.scope}}" onChange="{{excScope}}" style="height: 34px; padding: 0 8px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px; color: #1B1D22">
+                          <option value="tenant">Nur dieser Tenant</option><option value="all">Alle Tenants mit dieser Baseline</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div style="font-size: 12px; color: #5B606B">Der Drift bleibt protokolliert und erscheint im Monatsbericht, löst aber keine Meldung und keinen Sentinel-Incident mehr aus. Nach Ablauf wird er wieder aktiv. Soll die Abweichung dauerhaft gelten, besser «Ist als neues Soll übernehmen».</div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                      <button type="button" onClick="{{saveException}}" disabled="{{excInvalid}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: {{excSaveBg}}; color: #FFFFFF; font-weight: 600; font-size: 13px">Ausnahme speichern</button>
+                      <button type="button" onClick="{{toggleExcForm}}" style="height: 34px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Abbrechen</button>
+                    </div>
+                  </div>
+                </sc-if>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <button type="button" style="height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600; font-size: 13px">Ist als neues Soll übernehmen</button>
+                  <sc-if value="{{drift.canExcept}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{toggleExcForm}}" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Ausnahme erfassen</button></sc-if>
+                  <sc-if value="{{drift.isExcepted}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{removeException}}" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Ausnahme aufheben</button></sc-if>
+                  <button type="button" onClick="{{driftToSnapshots}}" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Letzte Stände ansehen</button>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{noDriftSelected}}" hint-placeholder-val="{{ false }}">
+              <div style="background: #FFFFFF; border: 1px dashed #C9CDD4; border-radius: 10px; padding: 24px; color: #5B606B">Drift links auswählen, um Soll und Ist zu sehen.</div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+    </main>
+  </div>
+</div>
+</script>
+<script>
+
+// Minimale Laufzeit für das Design-Component-Format ({{holes}}, sc-if, sc-for, Events)
+class DCLogic {
+  constructor(props) { this.props = props || {}; this.state = {}; }
+  setState(o) { Object.assign(this.state, typeof o === 'function' ? o(this.state) : o); scheduleRender(); }
+  forceUpdate() { scheduleRender(); }
+}
+
+const H = 3600000, DAY = 24 * H;
+const T = (s) => Date.parse(s + ':00Z');
+const p2 = (n) => String(n).padStart(2, '0');
+const fmt = (ms) => { const d = new Date(ms); return p2(d.getUTCDate()) + '.' + p2(d.getUTCMonth() + 1) + '.' + d.getUTCFullYear() + ', ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+const BASE_NOW = T('2026-12-02T13:04');
+
+const CATALOG = [
+  { key: 'caMfa', wl: 'Entra', name: 'Bedingter Zugriff «MFA für Admins»', type: 'microsoft.entra.conditionalaccesspolicy', prop: 'state', v0: 'enabled', v1: 'enabledForReportingButNotEnforced', bl: 'grund' },
+  { key: 'caLegacy', wl: 'Entra', name: 'Bedingter Zugriff «Legacy-Auth blockieren»', type: 'microsoft.entra.conditionalaccesspolicy', prop: 'excludeUsers', v0: '["{breakGlassAccount}"]', v1: '["{breakGlassAccount}","svc-scanner@{d}"]', bl: 'grund' },
+  { key: 'authApp', wl: 'Entra', name: 'Authentifizierungsmethoden', type: 'microsoft.entra.authenticationmethodpolicy', prop: 'microsoftAuthenticator', v0: 'enabled', v1: 'disabled', bl: 'grund' },
+  { key: 'guest', wl: 'Entra', name: 'Gastzugriff (Autorisierungsrichtlinie)', type: 'microsoft.entra.authorizationpolicy', prop: 'allowInvitesFrom', v0: 'adminsAndGuestInviters', v1: 'everyone', bl: 'grund' },
+  { key: 'trHint', wl: 'Exchange', name: 'Transportregel «Externer Hinweis»', type: 'microsoft.exchange.transportrule', prop: 'Enabled', v0: 'True', v1: 'False', bl: 'grund' },
+  { key: 'smbInfo', wl: 'Exchange', name: 'Shared Mailbox «info@{d}»', type: 'microsoft.exchange.sharedmailbox', prop: 'GrantSendOnBehalfTo', v0: '["sekretariat"]', v1: '["sekretariat","empfang"]', bl: null },
+  { key: 'antiSpam', wl: 'Exchange', name: 'Anti-Spam-Richtlinie «Default»', type: 'microsoft.exchange.hostedcontentfilterpolicy', prop: 'BulkThreshold', v0: '6', v1: '9', bl: 'grund' },
+  { key: 'autoFwd', wl: 'Exchange', name: 'Remote-Domain «Default»', type: 'microsoft.exchange.remotedomain', prop: 'AutoForwardEnabled', v0: 'False', v1: 'True', bl: 'grund' },
+  { key: 'trForward', wl: 'Exchange', name: 'Transportregel «Weiterleitung an Treuhänder»', type: 'microsoft.exchange.transportrule', prop: 'Ensure', v0: 'Present', v1: 'Present', kind: 'add', bl: null },
+  { key: 'teamsMeet', wl: 'Teams', name: 'Meeting-Richtlinie «Global»', type: 'microsoft.teams.meetingpolicy', prop: 'AllowAnonymousUsersToJoinMeeting', v0: 'False', v1: 'True', bl: 'teams' },
+  { key: 'teamsExt', wl: 'Teams', name: 'Externer Zugriff', type: 'microsoft.teams.federationconfiguration', prop: 'AllowTeamsConsumer', v0: 'False', v1: 'True', bl: 'teams' },
+  { key: 'icWin11', wl: 'Intune', name: 'Compliance «Windows 11»', type: 'microsoft.intune.devicecompliancepolicywindows10', prop: 'osMinimumVersion', v0: '10.0.22631', v1: '10.0.19045', bl: 'grund' },
+  { key: 'icIos', wl: 'Intune', name: 'Compliance «iOS»', type: 'microsoft.intune.devicecompliancepolicyios', prop: 'passcodeRequired', v0: 'True', v1: 'False', bl: 'grund' },
+  { key: 'icWin10', wl: 'Intune', name: 'Compliance «Windows 10 alt»', type: 'microsoft.intune.devicecompliancepolicywindows10', prop: 'Ensure', v0: 'Present', v1: 'Present', kind: 'del', bl: null },
+  { key: 'antiPhish', wl: 'Defender', name: 'Anti-Phishing «Standard»', type: 'microsoft.securityandcompliance.antiphishpolicy', prop: 'EnableMailboxIntelligence', v0: 'True', v1: 'False', bl: 'grund' },
+  { key: 'retention', wl: 'Purview', name: 'Aufbewahrung «E-Mail 10 Jahre»', type: 'microsoft.securityandcompliance.retentioncompliancerule', prop: 'RetentionDuration', v0: '3650', v1: '1825', bl: 'grund' }
+];
+
+const TENANTS = [
+  { id: 'muster', name: 'Muster AG', domain: 'muster.ch', wl: ['Entra', 'Exchange', 'Teams', 'Intune'], onb: '2026-10-01T10:15', bg: 'bg-admin@muster.ch', disc: 'Externe E-Mail – Vorsicht bei Links', manual: [['2026-11-28T16:42', 'Manuell: vor Anpassung CA-Richtlinien']] },
+  { id: 'beispiel', name: 'Beispiel GmbH', domain: 'beispiel.ch', wl: ['Entra', 'Exchange', 'Intune'], onb: '2026-10-08T09:30', bg: 'notfall@beispiel.ch', disc: '[EXTERN]', manual: [] },
+  { id: 'alpen', name: 'Alpen Treuhand AG', domain: 'alpentreuhand.ch', wl: ['Entra', 'Exchange', 'Intune', 'Purview'], onb: '2026-10-15T14:00', bg: 'bg01@alpentreuhand.ch', disc: 'Achtung: externe Nachricht', manual: [['2026-11-24T18:20', 'Manuell: nach Intune-Update']] },
+  { id: 'seeblick', name: 'Seeblick Hotel AG', domain: 'seeblick-hotel.ch', wl: ['Entra', 'Exchange', 'Teams'], onb: null, bg: '—', disc: '—', manual: [] },
+  { id: 'rhein', name: 'Rhein Logistik AG', domain: 'rheinlogistik.ch', wl: ['Entra', 'Exchange', 'Teams', 'Defender'], onb: '2026-11-03T08:45', bg: 'breakglass@rheinlogistik.ch', disc: '[EXTERN] Absender prüfen', manual: [] },
+  { id: 'praxis', name: 'Praxis am Park', domain: 'praxisampark.ch', wl: ['Entra', 'Exchange', 'Intune', 'Purview'], onb: '2026-11-10T11:00', bg: 'admin-notfall@praxisampark.ch', disc: 'Externe Nachricht – keine Patientendaten', manual: [] },
+  { id: 'sonnenhang', name: 'Bergbahnen Sonnenhang AG', domain: 'sonnenhang.ch', wl: ['Entra', 'Exchange', 'Teams', 'Intune', 'Defender'], onb: '2026-10-20T16:30', bg: 'bg@sonnenhang.ch', disc: '[EXTERN]', manual: [['2026-11-30T09:12', 'Manuell: vor Saisonstart']] },
+  { id: 'lindenhof', name: 'Stiftung Lindenhof', domain: 'lindenhof-stiftung.ch', wl: ['Entra', 'Exchange', 'Teams'], onb: '2026-11-17T09:00', bg: 'notzugang@lindenhof-stiftung.ch', disc: 'Externe E-Mail', manual: [] }
+];
+
+// [tenant, resource, erkannt, behoben, ist Drift (false = gewollte Änderung, Baseline nachgeführt)]
+const CHANGES = [
+  ['muster', 'caMfa', '2026-12-01T13:04', null, true], ['muster', 'teamsMeet', '2026-12-02T07:04', '2026-12-02T19:04', true], ['muster', 'caLegacy', '2026-11-29T01:04', null, true],
+  ['muster', 'smbInfo', '2026-11-20T07:04', null, false], ['muster', 'trForward', '2026-11-26T13:04', null, false], ['muster', 'icWin10', '2026-11-10T13:04', null, false],
+  ['beispiel', 'trHint', '2026-11-30T19:04', '2026-12-03T13:04', true], ['beispiel', 'autoFwd', '2026-11-18T07:04', '2026-11-19T13:04', true],
+  ['alpen', 'icWin11', '2026-11-21T07:04', '2026-11-25T13:04', true], ['alpen', 'antiSpam', '2026-11-05T07:04', null, false], ['alpen', 'trHint', '2026-12-03T01:04', null, true],
+  ['rhein', 'autoFwd', '2026-12-02T13:04', '2026-12-03T07:04', true], ['rhein', 'teamsExt', '2026-11-27T19:04', null, true], ['rhein', 'authApp', '2026-11-12T07:04', '2026-11-13T01:04', true],
+  ['praxis', 'icIos', '2026-11-28T07:04', '2026-12-03T01:04', true], ['praxis', 'retention', '2026-11-30T01:04', null, true], ['praxis', 'guest', '2026-11-24T13:04', null, true],
+  ['sonnenhang', 'antiPhish', '2026-11-15T19:04', '2026-11-16T07:04', true], ['sonnenhang', 'teamsMeet', '2026-11-08T07:04', null, false], ['sonnenhang', 'caMfa', '2026-12-03T13:04', null, true], ['sonnenhang', 'antiSpam', '2026-12-04T01:04', null, true],
+  ['lindenhof', 'smbInfo', '2026-11-22T13:04', null, false], ['lindenhof', 'caLegacy', '2026-12-02T19:04', null, true], ['lindenhof', 'teamsMeet', '2026-12-03T19:04', '2026-12-04T07:04', true]
+].map((c) => ({ tid: c[0], key: c[1], start: T(c[2]), end: c[3] ? T(c[3]) : null, drift: c[4] }));
+
+const sub = (s, t) => s.split('{d}').join(t.domain).split('{breakGlassAccount}').join(t.bg);
+const item = (k) => CATALOG.find((c) => c.key === k);
+const changeOf = (tid, k) => CHANGES.find((c) => c.tid === tid && c.key === k);
+
+function tenantResources(t) {
+  return CATALOG.filter((c) => t.wl.indexOf(c.wl) >= 0 && (!c.kind || changeOf(t.id, c.key)));
+}
+function valueAt(t, c, ts) {
+  const ch = changeOf(t.id, c.key);
+  if (c.kind === 'add') return ch && ch.start <= ts ? sub(c.v0, t) : null;
+  if (c.kind === 'del') return ch && ch.start <= ts ? null : sub(c.v0, t);
+  const changed = ch && ch.start <= ts && (ch.end === null || ts < ch.end);
+  return sub(changed ? c.v1 : c.v0, t);
+}
+function snapshotsOf(t, now, extra) {
+  if (!t.onb) return [];
+  const onb = T(t.onb), list = [{ ts: onb, label: 'Onboarding' }];
+  ['2026-11-07T07:10', '2026-11-14T07:10', '2026-11-21T07:10', '2026-11-28T07:10'].forEach((s) => { if (T(s) > onb && T(s) <= now) list.push({ ts: T(s), label: 'Automatisch (wöchentlich)' }); });
+  t.manual.forEach((m) => { if (T(m[0]) <= now) list.push({ ts: T(m[0]), label: m[1] }); });
+  const dayStart = Math.floor(now / DAY) * DAY;
+  for (let k = 0; k < 4; k++) { const ts = dayStart - k * DAY + 7 * H + 10 * 60000; if (ts <= now && ts > onb && !list.some((x) => x.ts === ts)) list.push({ ts, label: 'Automatisch (täglich)' }); }
+  extra.filter((e) => e.tid === t.id).forEach((e) => list.push({ ts: e.ts, label: 'Manuell: vor Change' }));
+  const res = tenantResources(t);
+  return list.sort((a, b) => b.ts - a.ts).map((s) => ({ ...s, id: t.id + '-' + s.ts, count: res.filter((c) => valueAt(t, c, s.ts) !== null).length, inTcm: now - s.ts < 7 * DAY }));
+}
+function driftsAt(now) {
+  return CHANGES.filter((c) => c.drift && c.start <= now).map((c) => {
+    const t = TENANTS.find((x) => x.id === c.tid), it = item(c.key);
+    const fixed = c.end !== null && c.end <= now;
+    return { id: c.tid + '-' + c.key, tid: c.tid, tenantName: t.name, workload: it.wl, resource: sub(it.name, t), type: it.type, prop: it.prop,
+      soll: sub(it.v0, t), ist: sub(it.v1, t), status: fixed ? 'behoben' : 'aktiv', start: c.start, end: c.end, fixed,
+      baseline: it.bl === 'teams' ? 'Teams Standard' : 'M365 Grundschutz' };
+  }).filter((d) => !d.fixed || now - d.end <= 30 * DAY).sort((a, b) => b.start - a.start);
+}
+
+const BASELINES = {
+  grund: { name: 'M365 Grundschutz', source: 'Snapshot Muster AG', versions: [['v3', '28.11.2026 (aktuell)'], ['v2', '12.10.2026'], ['v1', '01.10.2026']] },
+  teams: { name: 'Teams Standard', source: 'Microsoft-Empfehlung', versions: [['v1', '14.11.2026 (aktuell)']] },
+  mail: { name: 'Mail-Sicherheit', source: 'Import M365DSC', versions: [['v2', '20.11.2026 (aktuell)'], ['v1', '03.11.2026']] }
+};
+const BL_ITEMS = {
+  grund: { v1: ['caMfa', 'caLegacy', 'trHint'], v2: ['caMfa', 'caLegacy', 'authApp', 'trHint', 'antiSpam', 'icWin11'], v3: ['caMfa', 'caLegacy', 'authApp', 'guest', 'trHint', 'antiSpam', 'autoFwd', 'icWin11', 'icIos', 'antiPhish', 'retention'] },
+  teams: { v1: ['teamsMeet', 'teamsExt'] },
+  mail: { v1: ['trHint', 'antiSpam'], v2: ['trHint', 'antiSpam', 'autoFwd', 'antiPhish'] }
+};
+const blAssigned = (k) => TENANTS.filter((t) => t.onb && (k === 'grund' || (k === 'teams' && t.wl.indexOf('Teams') >= 0) || (k === 'mail' && t.wl.indexOf('Defender') >= 0)));
+
+const INITIAL = { exceptions: [{ tid: 'rhein', key: 'teamsExt', scope: 'tenant', until: T('2027-02-28T00:00'), reason: 'Teams-Chat mit privaten Konten bewusst erlaubt (Lieferanten-Fahrer)', by: 'M. Hummler', at: T('2026-11-28T09:30') }], excFormOpen: false, excForm: { reason: '', days: '90', scope: 'tenant' }, screen: 'overview', tenantFilter: 'alle', curTenant: 'muster', step: 0, extraSnaps: [], checked: [], openSnap: null, compareA: null, compareB: null, onlyChanges: true, driftStatus: 'aktiv', driftId: null, blId: 'grund', blVersion: 'v3', showOnboarding: false, showNewSnap: false, runMsg: null, wizard: false, wizStep: 1, wizSource: 'snap', wizSnapKey: null, wizOff: [], wizTenOff: [] };
+
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = Object.assign({}, INITIAL); }
+  renderVals() {
+    const st = this.state;
+    const set = (o) => this.setState(o);
+    const now = BASE_NOW + st.step * 6 * H;
+    const excOf = (d) => st.exceptions.find((e) => e.key === d.id.split('-')[1] && (e.scope === 'all' || e.tid === d.tid) && now < e.until);
+    const drifts = driftsAt(now).map((d) => { const e = d.status === 'aktiv' ? excOf(d) : null; return e ? { ...d, status: 'ausgenommen', exception: e } : d; });
+    const activeAll = drifts.filter((d) => d.status === 'aktiv');
+
+    const curId = st.tenantFilter === 'alle' ? st.curTenant : st.tenantFilter;
+    const curT = TENANTS.find((t) => t.id === curId);
+
+    const tenants = TENANTS.map((t) => {
+      const onb = !t.onb;
+      const act = activeAll.filter((d) => d.tid === t.id).length;
+      const res = tenantResources(t).filter((c) => c.bl && blAssigned(c.bl).indexOf(t) >= 0);
+      const resUsed = onb ? 0 : res.length * 4;
+      const snaps = snapshotsOf(t, now, st.extraSnaps).filter((s) => new Date(s.ts).getUTCMonth() === 11);
+      const nb = ['grund', 'teams', 'mail'].filter((k) => blAssigned(k).indexOf(t) >= 0).length;
+      return { id: t.id, name: t.name, domain: t.domain, wlText: t.wl.join(', '),
+        status: onb ? 'Onboarding' : 'bereit', statusBg: onb ? '#FDF0E6' : '#E9F5E9', statusColor: onb ? '#8A3B00' : '#0E6B0E',
+        monitors: nb + ' / 30', resText: resUsed + ' / 800', resPct: Math.round(resUsed / 8) + '%',
+        snapQuota: snaps.reduce((a, s) => a + s.count, 0) + " / 20'000", drifts: act, driftColor: act ? '#A4262C' : '#0E6B0E',
+        badge: onb ? 'Onboarding' : (act ? act + ' Drift' + (act > 1 ? 's' : '') : 'konform'),
+        badgeBg: onb ? '#EEF0F3' : (act ? '#FDECEC' : '#E9F5E9'), badgeColor: onb ? '#3D424C' : (act ? '#A4262C' : '#0E6B0E'),
+        openLabel: onb ? 'Onboarding fortsetzen' : (act ? 'Drifts anzeigen' : 'Snapshots anzeigen'),
+        open: () => set(onb ? { screen: 'tenants', showOnboarding: true } : (act ? { screen: 'drifts', tenantFilter: t.id, driftStatus: 'aktiv', driftId: null } : { screen: 'snapshots', tenantFilter: t.id, checked: [] }))
+      };
+    });
+    const tenantCards = tenants.slice().sort((a, b) => b.drifts - a.drifts);
+
+    const allSnapCount = TENANTS.reduce((a, t) => a + snapshotsOf(t, now, st.extraSnaps).length, 0);
+    const kpi = { tenants: TENANTS.length, tenantsSub: TENANTS.filter((t) => t.onb).length + ' bereit, ' + TENANTS.filter((t) => !t.onb).length + ' im Onboarding',
+      active: activeAll.length, activeSub: 'in ' + new Set(activeAll.map((d) => d.tid)).size + ' Tenants · ' + drifts.filter((d) => d.status === 'ausgenommen').length + ' ausgenommen',
+      fixed: drifts.filter((d) => d.status === 'behoben').length, excepted: drifts.filter((d) => d.status === 'ausgenommen').length, snaps: allSnapCount, snapsSub: 'ältester 01.10.2026' };
+
+    const BADGE = { aktiv: ['#FDECEC', '#A4262C'], behoben: ['#E9F5E9', '#0E6B0E'], ausgenommen: ['#EEF0F3', '#3D424C'] };
+    const decorate = (d) => ({ ...d, sinceText: fmt(d.start),
+      when: d.fixed ? 'behoben ' + fmt(d.end) : (d.exception ? 'ausgenommen bis ' + fmt(d.exception.until).split(',')[0] : 'seit ' + fmt(d.start)),
+      open: () => set({ screen: 'drifts', driftId: d.id, driftStatus: d.status, excFormOpen: false }),
+      badgeBg: BADGE[d.status][0], badgeColor: BADGE[d.status][1],
+      rowBg: d.id === st.driftId ? '#EBF3FC' : '#FFFFFF' });
+    const driftList = drifts.filter((d) => (st.tenantFilter === 'alle' || d.tid === st.tenantFilter) && (st.driftStatus === 'alle' || d.status === st.driftStatus)).map(decorate);
+    const drift0 = driftList.find((d) => d.id === st.driftId) || driftList[0];
+    const HIGH = ['caMfa', 'caLegacy', 'autoFwd', 'guest', 'authApp', 'retention'];
+    const sevOf = (d) => HIGH.indexOf(d.id.split('-').pop()) >= 0 ? 'Hoch' : 'Mittel';
+    const drift = drift0 ? { ...drift0, severity: sevOf(drift0),
+      sevBg: sevOf(drift0) === 'Hoch' ? '#FDECEC' : '#FDF0E6', sevColor: sevOf(drift0) === 'Hoch' ? '#A4262C' : '#8A3B00',
+      isExcepted: !!drift0.exception, canExcept: drift0.status === 'aktiv' && !st.excFormOpen,
+      excUntil: drift0.exception ? fmt(drift0.exception.until).split(',')[0] : '',
+      excText: drift0.exception ? drift0.exception.reason + ' · erfasst von ' + drift0.exception.by + ' am ' + fmt(drift0.exception.at).split(',')[0] + (drift0.exception.scope === 'all' ? ' · gilt für alle Tenants' : ' · nur dieser Tenant') : '',
+      sentinel: drift0.exception ? 'Ausnahme aktiv: keine neuen Meldungen; Incident mit Begründung geschlossen (Status «Benign Positive»)' : drift0.fixed
+        ? 'DriftDetected gesendet ' + fmt(drift0.start + 60000) + ', DriftResolved gesendet ' + fmt(drift0.end + 60000) + ' · Incident automatisch geschlossen'
+        : 'DriftDetected an TCMDrift_CL gesendet ' + fmt(drift0.start + 60000) + ' · Incident «TCM-Drift: ' + drift0.resource + '» offen',
+      history: [{ text: fmt(drift0.start) + ' · erstmals erkannt' }]
+      .concat(drift0.fixed ? [{ text: fmt(drift0.end) + ' · behoben' }, { text: 'In TCM bis ' + fmt(drift0.end + 30 * DAY).split(',')[0] + ' sichtbar, im Cockpit dauerhaft' }] : (drift0.start < now ? [{ text: fmt(now) + (drift0.exception ? ' · weiterhin abweichend (ausgenommen)' : ' · weiterhin aktiv (letzter Lauf)') }] : [])) } : null;
+
+    // Snapshots
+    const snapsRaw = curT ? snapshotsOf(curT, now, st.extraSnaps) : [];
+    const snapshots = snapsRaw.map((s) => {
+      const checked = st.checked.indexOf(s.id) >= 0;
+      return { ...s, dateText: fmt(s.ts), checked, rowBg: checked ? '#EBF3FC' : '#FFFFFF',
+        where: s.inTcm ? 'TCM + Archiv' : 'nur Archiv', whereBg: s.inTcm ? '#EBF3FC' : '#EEF0F3', whereColor: s.inTcm ? '#0F5299' : '#3D424C',
+        toggle: () => { const c = this.state.checked; let n = checked ? c.filter((x) => x !== s.id) : c.concat([s.id]); if (n.length > 2) n = n.slice(n.length - 2); this.setState({ checked: n }); },
+        open: () => set({ screen: 'viewer', openSnap: s.id }) };
+    });
+    const snapById = (id) => snapsRaw.find((s) => s.id === id);
+    const openSnap0 = snapById(st.openSnap) || snapsRaw[0];
+    const openSnap = openSnap0 ? { ...openSnap0, dateText: fmt(openSnap0.ts) } : { dateText: '', label: '', count: 0, inTcm: true };
+    const viewerResources = curT && openSnap0 ? tenantResources(curT).map((c) => {
+      const v = valueAt(curT, c, openSnap0.ts), nv = valueAt(curT, c, now);
+      return { wl: c.wl, name: sub(c.name, curT), type: c.type, prop: c.prop, value: v === null ? '— (nicht vorhanden)' : v, nowValue: nv === null ? 'nicht vorhanden' : nv, differs: v !== nv };
+    }) : [];
+
+    // Vergleich
+    const cA = snapById(st.compareA) || snapsRaw[snapsRaw.length - 1];
+    const cB = snapById(st.compareB) || snapsRaw[0];
+    const kinds = { mod: ['geändert', '#FDF0E6', '#8A3B00'], add: ['neu', '#E9F5E9', '#0E6B0E'], del: ['entfernt', '#FDECEC', '#A4262C'], same: ['gleich', '#EEF0F3', '#3D424C'] };
+    const diffCounts = { mod: 0, add: 0, del: 0, same: 0 };
+    const diffAll = curT && cA && cB ? tenantResources(curT).map((c) => {
+      const a = valueAt(curT, c, cA.ts), b = valueAt(curT, c, cB.ts);
+      if (a === null && b === null) return null;
+      const k = a === null ? 'add' : (b === null ? 'del' : (a !== b ? 'mod' : 'same'));
+      diffCounts[k]++;
+      const kk = kinds[k];
+      return { k, kind: kk[0], bg: kk[1], color: kk[2], name: sub(c.name, curT), wl: c.wl, prop: c.prop,
+        a: a === null ? '—' : a, b: b === null ? '—' : b, aBg: k === 'same' ? '#FFFFFF' : '#FFF6F6', bBg: k === 'same' ? '#FFFFFF' : '#F3FAF3' };
+    }).filter((x) => x) : [];
+    const diffRows = diffAll.filter((d) => !st.onlyChanges || d.k !== 'same');
+
+    // Baselines
+    const bl0 = BASELINES[st.blId];
+    const bl = { name: bl0.name, versions: bl0.versions.map((v) => ({ id: v[0], text: v[0] + ' · ' + v[1] })) };
+    const blOldVersion = st.blVersion !== bl0.versions[0][0];
+    const blKeys = BL_ITEMS[st.blId][st.blVersion] || [];
+    const blResources = blKeys.map((k) => { const c = item(k); return { wl: c.wl, name: c.name.replace('{d}', '{domain}'), prop: c.prop, soll: c.v0 }; });
+    const baselines = Object.keys(BASELINES).map((k) => { const b = BASELINES[k], cur = b.versions[0][0], as = blAssigned(k);
+      return { name: b.name, verText: cur, count: BL_ITEMS[k][cur].length, source: b.source,
+        assignedText: 'Zugewiesen: ' + as.length + ' Tenants', border: k === st.blId ? '2px solid #0F6CBD' : '1px solid #E1E3E8',
+        pick: () => set({ blId: k, blVersion: cur }) }; });
+    const blParams = blAssigned(st.blId).map((t) => ({ name: t.name, bg: t.bg, disc: t.disc }));
+
+    // Wizard
+    const wizSnapAll = [];
+    TENANTS.forEach((t) => snapshotsOf(t, now, st.extraSnaps).slice(0, 2).forEach((s) => wizSnapAll.push({ id: s.id, tid: t.id, ts: s.ts, text: t.name + ' · ' + fmt(s.ts) })));
+    const wizSnap = wizSnapAll.find((s) => s.id === st.wizSnapKey) || wizSnapAll.find((s) => s.tid === 'alpen') || wizSnapAll[0];
+    const wizSrcDefs = [
+      ['snap', 'Aus Snapshot', 'Ist-Zustand eines Referenz-Tenants übernehmen und auswählen, was gelten soll.'],
+      ['catalog', 'Aus Katalog', 'Microsoft-Empfehlungen oder eigene Bausteine (z. B. CIS) zusammenstellen.'],
+      ['import', 'Import M365DSC / JSON', 'Bestehende Microsoft365DSC-Konfiguration oder TCM-Baseline einlesen.']
+    ];
+    const wizSources = wizSrcDefs.map((w) => ({ title: w[1], text: w[2], pick: () => set({ wizSource: w[0], wizOff: [] }),
+      bg: st.wizSource === w[0] ? '#EBF3FC' : '#FFFFFF', border: st.wizSource === w[0] ? '2px solid #0F6CBD' : '1px solid #E1E3E8' }));
+    const refT = wizSnap ? TENANTS.find((t) => t.id === wizSnap.tid) : TENANTS[0];
+    const wizKeys = st.wizSource === 'import' ? ['trHint', 'antiSpam', 'autoFwd', 'antiPhish'] : (st.wizSource === 'catalog' ? ['caMfa', 'caLegacy', 'authApp', 'guest', 'autoFwd', 'teamsExt', 'icWin11'] : tenantResources(refT).filter((c) => !c.kind).map((c) => c.key));
+    const wizItems = wizKeys.map((k) => { const c = item(k), on = st.wizOff.indexOf(k) < 0;
+      const v = st.wizSource === 'snap' && wizSnap ? valueAt(refT, c, wizSnap.ts) : c.v0;
+      const shown = (v || '').split(refT.bg).join('{breakGlassAccount}');
+      return { key: k, wl: c.wl, name: c.name.replace('{d}', '{domain}'), prop: c.prop, value: shown, on, bg: on ? '#FFFFFF' : '#F5F6F8', rawValue: shown, type: c.type,
+        toggle: () => { const o = this.state.wizOff; set({ wizOff: on ? o.concat([k]) : o.filter((x) => x !== k) }); } }; });
+    const wizOn = wizItems.filter((w) => w.on);
+    const wizTenantsRaw = TENANTS.filter((t) => t.onb);
+    const wizTenants = wizTenantsRaw.map((t) => { const on = st.wizTenOff.indexOf(t.id) < 0;
+      const used = tenantResources(t).filter((c) => c.bl && blAssigned(c.bl).indexOf(t) >= 0).length * 4;
+      return { name: t.name, on, param: 'heute ' + used + ' / 800 pro Tag, danach ' + (used + wizOn.length * 4),
+        toggle: () => { const o = this.state.wizTenOff; set({ wizTenOff: on ? o.concat([t.id]) : o.filter((x) => x !== t.id) }); } }; });
+    const jsonRes = wizOn.slice(0, 3).map((w) => '      {\n        "displayName": "' + w.name.replace(/"/g, '') + '",\n        "resourceType": "' + w.type + '",\n        "properties": { "' + w.prop + '": ' + (/^\[/.test(w.rawValue) ? w.rawValue : JSON.stringify(w.rawValue)) + ', "Ensure": "Present" }\n      }').join(',\n');
+    const wizJson = 'POST /v1.0/admin/configurationManagement/configurationMonitors\n{\n  "displayName": "Neue Vorlage v1",\n  "parameters": { "breakGlassAccount": "<pro Tenant>" },\n  "baseline": {\n    "displayName": "Neue Vorlage",\n    "resources": [\n' + jsonRes + (wizOn.length > 3 ? ',\n      … ' + (wizOn.length - 3) + ' weitere' : '') + '\n    ]\n  }\n}';
+    const srcText = st.wizSource === 'snap' ? (wizSnap ? wizSnap.text : '') : (st.wizSource === 'catalog' ? 'Katalog' : 'Import M365DSC');
+
+    const navDefs = [['overview', 'Übersicht'], ['tenants', 'Tenants'], ['snapshots', 'Snapshots'], ['compare', 'Vergleich'], ['baselines', 'Baselines'], ['drifts', 'Drifts']];
+    const activeNav = st.screen === 'viewer' ? 'snapshots' : st.screen;
+    const nav = navDefs.map((n) => ({ label: n[1] + (n[0] === 'drifts' ? ' (' + activeAll.length + ')' : ''), pick: () => set({ screen: n[0] }),
+      bg: activeNav === n[0] ? '#EBF3FC' : 'transparent', color: activeNav === n[0] ? '#0F5299' : '#1B1D22', weight: activeNav === n[0] ? 600 : 400 }));
+    const statusChips = [['aktiv', 'Aktiv'], ['ausgenommen', 'Ausgenommen'], ['behoben', 'Behoben'], ['alle', 'Alle']].map((c) => { const on = st.driftStatus === c[0];
+      return { label: c[1], pick: () => set({ driftStatus: c[0], driftId: null, excFormOpen: false }), bg: on ? '#0F6CBD' : '#FFFFFF', color: on ? '#FFFFFF' : '#1B1D22', border: on ? '#0F6CBD' : '#C9CDD4' }; });
+    const tenantChips = TENANTS.filter((t) => t.onb).map((t) => { const on = t.id === curId;
+      return { name: t.name, pick: () => set({ curTenant: t.id, checked: [], compareA: null, compareB: null, openSnap: null }), bg: on ? '#0F6CBD' : '#FFFFFF', color: on ? '#FFFFFF' : '#1B1D22', border: on ? '#0F6CBD' : '#C9CDD4' }; });
+
+    const simulate = () => {
+      const from = now, to = now + 6 * H;
+      const neu = CHANGES.filter((c) => c.drift && c.start > from && c.start <= to);
+      const fix = CHANGES.filter((c) => c.drift && c.end !== null && c.end > from && c.end <= to);
+      const name = (c) => TENANTS.find((t) => t.id === c.tid).name + ': ' + sub(item(c.key).name, TENANTS.find((t) => t.id === c.tid));
+      const parts = [];
+      if (neu.length) parts.push(neu.length + ' neu (' + neu.map(name).join('; ') + ')');
+      if (fix.length) parts.push(fix.length + ' behoben (' + fix.map(name).join('; ') + ')');
+      set({ step: st.step + 1, checked: [], runMsg: { title: 'Monitor-Lauf ' + fmt(to) + ':', text: parts.length ? parts.join(' · ') + ' · an Microsoft Sentinel gemeldet.' : 'keine Änderungen, alle Werte wie zuvor.' } });
+    };
+    const sortOld = (ids) => ids.map(snapById).filter((x) => x).sort((a, b) => a.ts - b.ts);
+    const wizNext = () => {
+      if (st.wizStep < 3) set({ wizStep: st.wizStep + 1 });
+      else set({ wizard: false, wizStep: 1, runMsg: { title: 'Vorlage angelegt:', text: wizOn.length + ' Ressourcen, Monitore für ' + wizTenants.filter((t) => t.on).length + ' Tenants werden in TCM erstellt.' } });
+    };
+    const wq = wizOn.length * 4;
+
+    return {
+      tenants, tenantCards, tenantFilter: st.tenantFilter, kpi, nav, statusChips, tenantChips,
+      pickTenant: (e) => set({ tenantFilter: e.target.value, checked: [], compareA: null, compareB: null, openSnap: null, driftId: null, curTenant: e.target.value === 'alle' ? st.curTenant : e.target.value }),
+      nowText: fmt(now), nextRunText: fmt(now + 6 * H), lastRunText: fmt(now),
+      simulate, resetSim: () => this.setState(Object.assign({}, INITIAL, { screen: st.screen })),
+      hasRunMsg: !!st.runMsg, runTitle: st.runMsg ? st.runMsg.title : '', runMsg: st.runMsg ? st.runMsg.text : '', closeRunMsg: () => set({ runMsg: null }),
+      isOverview: st.screen === 'overview', isTenants: st.screen === 'tenants', isSnapshots: st.screen === 'snapshots', isViewer: st.screen === 'viewer',
+      isCompare: st.screen === 'compare', isBaselines: st.screen === 'baselines', isDrifts: st.screen === 'drifts',
+      activeDrifts: activeAll.map(decorate), noActive: activeAll.length === 0,
+      showOnboarding: st.showOnboarding, toggleOnboarding: () => set({ showOnboarding: !st.showOnboarding }),
+      cur: curT ? { name: curT.name, wlCounts: curT.wl.map((w) => ({ label: w + ' (' + tenantResources(curT).filter((c) => c.wl === w).length + ' Ressourcen)' })),
+        quotaText: 'Verbraucht ' + tenantResources(curT).length + ' Ressourcen vom Monatskontingent (20\'000).' } : { name: '', wlCounts: [], quotaText: '' },
+      curIsOnboarding: curT ? !curT.onb : true, filterIsAll: st.tenantFilter === 'alle',
+      snapshots, noSnaps: snapshots.length === 0,
+      showNewSnap: st.showNewSnap, toggleNewSnap: () => set({ showNewSnap: !st.showNewSnap }),
+      startSnap: () => set({ showNewSnap: false, extraSnaps: st.extraSnaps.concat([{ tid: curId, ts: now + 60000 * 3 }]) }),
+      compareDisabled: st.checked.length !== 2, compareColor: st.checked.length === 2 ? '#1B1D22' : '#8A8F99', compareLabel: 'Vergleichen (' + st.checked.length + '/2)',
+      compareSelected: () => { const s = sortOld(st.checked); if (s.length === 2) set({ screen: 'compare', compareA: s[0].id, compareB: s[1].id }); },
+      openSnap, openIsArchive: !openSnap.inTcm, viewerResources, viewerDiffCount: viewerResources.filter((r) => r.differs).length,
+      goSnapshots: () => set({ screen: 'snapshots' }),
+      baselineFromSnap: () => set({ screen: 'baselines', wizard: true, wizStep: 2, wizSource: 'snap', wizSnapKey: openSnap0 ? openSnap0.id : null, wizOff: [] }),
+      compareWithCurrent: () => set({ screen: 'compare', compareA: openSnap0 ? openSnap0.id : null, compareB: snapsRaw[0] ? snapsRaw[0].id : null }),
+      canCompare: snapsRaw.length >= 2, cannotCompare: snapsRaw.length < 2,
+      snapOptions: snapsRaw.map((s) => ({ id: s.id, text: fmt(s.ts) + ' · ' + s.label })),
+      compareA: cA ? cA.id : '', compareB: cB ? cB.id : '',
+      compareALabel: 'A · ' + (cA ? fmt(cA.ts) : ''), compareBLabel: 'B · ' + (cB ? fmt(cB.ts) : ''),
+      pickA: (e) => set({ compareA: e.target.value }), pickB: (e) => set({ compareB: e.target.value }),
+      swap: () => set({ compareA: cB ? cB.id : null, compareB: cA ? cA.id : null }),
+      onlyChanges: st.onlyChanges, toggleOnlyChanges: () => set({ onlyChanges: !st.onlyChanges }), diffRows, diffCounts, noDiff: diffRows.length === 0,
+      baselines, bl, blVersion: st.blVersion, blOldVersion, blResources, blResCount: blResources.length, blParams,
+      pickBlVersion: (e) => set({ blVersion: e.target.value }),
+      blSaveLabel: blOldVersion ? 'Als neue Version wiederherstellen' : 'Speichern und verteilen',
+      showWizard: st.wizard, openWizard: () => set({ wizard: true, wizStep: 1, wizOff: [], wizTenOff: [] }), closeWizard: () => set({ wizard: false, wizStep: 1 }),
+      wizStepNo: st.wizStep, wizStepName: ['Quelle wählen', 'Ressourcen und Soll-Werte', 'Tenants zuweisen'][st.wizStep - 1],
+      wizStep1: st.wizStep === 1, wizStep2: st.wizStep === 2, wizStep3: st.wizStep === 3,
+      wizSources, wizIsSnap: st.wizSource === 'snap', wizIsImport: st.wizSource === 'import',
+      wizSnapKey: wizSnap ? wizSnap.id : '', wizSnapOptions: wizSnapAll, pickWizSnap: (e) => set({ wizSnapKey: e.target.value, wizOff: [] }),
+      wizItems, wizSourceText: srcText,
+      wizQuotaText: wizOn.length + ' Ressourcen ausgewählt: ' + wq + ' Prüfungen pro Tag und Tenant (Limite 800 über alle Monitore).',
+      wizQuotaColor: wq > 200 ? '#8A3B00' : '#5B606B',
+      wizTenants, wizJson, wizCanBack: st.wizStep > 1, wizBack: () => set({ wizStep: st.wizStep - 1 }), wizNext,
+      wizNextLabel: st.wizStep === 3 ? 'Vorlage anlegen und Monitore erstellen' : 'Weiter',
+      showExcForm: st.excFormOpen && !!drift && drift.status === 'aktiv', excForm: st.excForm,
+      toggleExcForm: () => set({ excFormOpen: !st.excFormOpen, excForm: { reason: '', days: '90', scope: 'tenant' } }),
+      excReason: (e) => set({ excForm: Object.assign({}, this.state.excForm, { reason: e.target.value }) }),
+      excDays: (e) => set({ excForm: Object.assign({}, this.state.excForm, { days: e.target.value }) }),
+      excScope: (e) => set({ excForm: Object.assign({}, this.state.excForm, { scope: e.target.value }) }),
+      excInvalid: !st.excForm.reason.trim(), excSaveBg: st.excForm.reason.trim() ? '#0F6CBD' : '#8A8F99',
+      saveException: () => { if (!drift || !this.state.excForm.reason.trim()) return; const f = this.state.excForm;
+        set({ excFormOpen: false, exceptions: st.exceptions.concat([{ tid: drift.tid, key: drift.id.split('-')[1], scope: f.scope, until: now + Number(f.days) * DAY, reason: f.reason.trim(), by: 'M. Hummler', at: now }]),
+          driftStatus: 'ausgenommen', runMsg: { title: 'Ausnahme gespeichert:', text: drift.resource + ' (' + drift.tenantName + ') bis ' + fmt(now + Number(f.days) * DAY).split(',')[0] + '. Sentinel-Incident wird geschlossen.' } }); },
+      removeException: () => { if (!drift) return; const k = drift.id.split('-')[1];
+        set({ exceptions: st.exceptions.filter((e) => !(e.key === k && (e.scope === 'all' || e.tid === drift.tid))), driftStatus: 'aktiv' }); },
+      driftList, noDrifts: driftList.length === 0, drift: drift || {}, hasDrift: !!drift, noDriftSelected: !drift,
+      driftTitleSuffix: st.tenantFilter === 'alle' ? ' · alle Tenants' : ' · ' + (curT ? curT.name : ''),
+      driftToSnapshots: () => set({ screen: 'snapshots', tenantFilter: drift ? drift.tid : st.tenantFilter, curTenant: drift ? drift.tid : st.curTenant, checked: [] })
+    };
+  }
+}
+
+const tplText = document.getElementById('tpl').textContent;
+const tplDoc = new DOMParser().parseFromString('<root>' + tplText + '</root>', 'application/xml');
+if (tplDoc.querySelector('parsererror')) { document.body.textContent = 'Template-Fehler: ' + tplDoc.querySelector('parsererror').textContent; throw new Error('template'); }
+const HOLE = /\{\{\s*([^}]+?)\s*\}\}/g;
+function lookup(path, scope) {
+  if (path === 'true') return true; if (path === 'false') return false;
+  if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+  const parts = path.split('.');
+  let v = scope; for (const p of parts) { if (v == null) return undefined; v = v[p]; }
+  return v;
+}
+function evalAttr(raw, scope) {
+  const whole = raw.match(/^\{\{\s*([^}]+?)\s*\}\}$/);
+  if (whole) return lookup(whole[1], scope);
+  return raw.replace(HOLE, (_, p) => { const v = lookup(p, scope); return v == null ? '' : String(v); });
+}
+const EVENTS = { onClick: 'click', onChange: 'change', onInput: 'input' };
+const PROPS = new Set(['checked', 'disabled', 'value']);
+function renderNodes(nodes, scope, parent) { for (const n of nodes) renderNode(n, scope, parent); }
+function renderNode(n, scope, parent) {
+  if (n.nodeType === 3) { const t = n.nodeValue.replace(HOLE, (_, p) => { const v = lookup(p, scope); return v == null ? '' : String(v); }); parent.appendChild(document.createTextNode(t)); return; }
+  if (n.nodeType !== 1) return;
+  const tag = n.nodeName;
+  if (tag === 'sc-if') { if (evalAttr(n.getAttribute('value'), scope)) renderNodes(n.childNodes, scope, parent); return; }
+  if (tag === 'sc-for') {
+    const list = evalAttr(n.getAttribute('list'), scope) || []; const as = n.getAttribute('as') || 'item';
+    list.forEach((item, i) => renderNodes(n.childNodes, Object.assign(Object.create(scope), { [as]: item, $index: i }), parent));
+    return;
+  }
+  const isSvg = tag === 'svg' || parent.namespaceURI === 'http://www.w3.org/2000/svg';
+  const el = isSvg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  let deferredValue;
+  for (const a of Array.from(n.attributes)) {
+    if (a.name.startsWith('hint-')) continue;
+    const v = evalAttr(a.value, scope);
+    if (EVENTS[a.name]) { if (typeof v === 'function') el.addEventListener(EVENTS[a.name], v); continue; }
+    if (PROPS.has(a.name) && !isSvg) { if (a.name === 'value') deferredValue = v; else el[a.name] = !!v; continue; }
+    el.setAttribute(a.name, v == null ? '' : v);
+  }
+  renderNodes(n.childNodes, scope, el);
+  if (deferredValue !== undefined) { el.value = deferredValue; if (tag === 'input') el.setAttribute('value', deferredValue); }
+  parent.appendChild(el);
+}
+const component = new Component({});
+const mount = document.getElementById('app');
+let pending = false;
+function scheduleRender() { if (pending) return; pending = true; queueMicrotask(() => { pending = false; render(); }); }
+function render() {
+  const y = window.scrollY;
+  const frag = document.createDocumentFragment();
+  renderNodes(tplDoc.documentElement.childNodes, component.renderVals(), frag);
+  mount.replaceChildren(frag);
+  window.scrollTo(0, y);
+}
+render();
+
+</script>
+</body>
+</html>

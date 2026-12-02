@@ -1,0 +1,21 @@
+[
+  {
+    "TimeGenerated": "2026-12-02T12:05:00Z",
+    "EventType": "DriftDetected",
+    "DriftId": "rhein-autoFwd",
+    "TenantId": "00000000-0000-0000-0000-000000000000",
+    "TenantName": "Rhein Logistik AG",
+    "Workload": "Exchange",
+    "ResourceType": "microsoft.exchange.remotedomain",
+    "ResourceName": "Remote-Domain «Default»",
+    "Property": "AutoForwardEnabled",
+    "ExpectedValue": "False",
+    "ActualValue": "True",
+    "Baseline": "M365 Grundschutz",
+    "BaselineVersion": "v3",
+    "MonitorId": "00000000-0000-0000-0000-000000000000",
+    "Severity": "High",
+    "FirstDetected": "2026-12-02T12:04:00Z",
+    "CockpitUrl": "https://tcm-cockpit.example.ch/drifts/rhein-autoFwd"
+  }
+]

@@ -1,0 +1,11 @@
+// TCM-Cockpit: neu erkannte Drifts der letzten 15 Minuten (nach Eingangszeit)
+// Ein Ergebnis = ein Alert = ein Incident (AlertPerResult).
+// Das Cockpit sendet DriftDetected nur einmal pro Drift und erneut, wenn eine Ausnahme abläuft
+// (EventType ExceptionExpired). Ausgenommene Drifts erzeugen deshalb keine neuen Incidents.
+TCMDrift_CL
+| where ingestion_time() > ago(15m)
+| where EventType in ("DriftDetected", "ExceptionExpired")
+| summarize arg_max(TimeGenerated, *) by DriftId
+| project TimeGenerated, DriftId, EventType, TenantId, TenantName, Workload, ResourceType, ResourceName,
+          Property, ExpectedValue, ActualValue, Baseline, BaselineVersion, MonitorId, Severity,
+          FirstDetected, CockpitUrl

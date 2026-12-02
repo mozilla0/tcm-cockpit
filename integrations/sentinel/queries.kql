@@ -1,0 +1,26 @@
+// ---------------------------------------------------------------
+// Offene Drifts pro Tenant (für Workbook oder Hunting)
+// ---------------------------------------------------------------
+TCMDrift_CL
+| summarize arg_max(TimeGenerated, EventType, Severity, TenantName, ResourceName, Property) by DriftId
+| where EventType in ("DriftDetected", "ExceptionExpired")
+| summarize OffeneDrifts = count(), Hoch = countif(Severity == "High") by TenantName
+| order by Hoch desc, OffeneDrifts desc
+
+// ---------------------------------------------------------------
+// Aktive Ausnahmen mit Ablaufdatum (Review-Liste)
+// ---------------------------------------------------------------
+TCMDrift_CL
+| summarize arg_max(TimeGenerated, *) by DriftId
+| where EventType == "DriftExcepted" and ExceptionUntil > now()
+| project TenantName, ResourceName, Property, ExpectedValue, ActualValue, ExceptionReason, ExceptionBy, ExceptionUntil
+| order by ExceptionUntil asc
+
+// ---------------------------------------------------------------
+// Mittlere Zeit bis zur Behebung pro Workload (letzte 90 Tage)
+// ---------------------------------------------------------------
+TCMDrift_CL
+| where TimeGenerated > ago(90d) and EventType == "DriftResolved"
+| extend Dauer = ResolvedAt - FirstDetected
+| summarize Anzahl = count(), MittlereDauer = avg(Dauer) by Workload
+| order by MittlereDauer desc
