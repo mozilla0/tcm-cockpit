@@ -1,11 +1,18 @@
-// TCM-Cockpit: neu erkannte Drifts der letzten 15 Minuten (nach Eingangszeit)
-// Ein Ergebnis = ein Alert = ein Incident (AlertPerResult).
-// Das Cockpit sendet DriftDetected nur einmal pro Drift und erneut, wenn eine Ausnahme abläuft
-// (EventType ExceptionExpired). Ausgenommene Drifts erzeugen deshalb keine neuen Incidents.
+// TCM-Cockpit: neu erkannte Drifts
+// Läuft alle 15 Minuten über die letzte Stunde (Überlappung gegen verspätete Ereignisse).
+// Bereits gemeldete Drifts werden über die DriftId im Alert-Titel «… [DriftId]» übersprungen.
+// Ausgenommene Drifts erzeugen keine neuen Incidents; das Cockpit sendet DriftDetected nur
+// beim ersten Erkennen und erneut, wenn eine Ausnahme abläuft (ExceptionExpired).
+// Soll/Ist-Werte stehen bewusst nicht im Alert (siehe README, Maskierung).
+let bereitsGemeldet = SecurityAlert
+    | where TimeGenerated > ago(2h)
+    | where AlertName startswith "TCM-Drift:"
+    | extend DriftId = extract(@"\[([^\]]+)\]$", 1, AlertName)
+    | distinct DriftId;
 TCMDrift_CL
-| where ingestion_time() > ago(15m)
+| where ingestion_time() > ago(1h)
 | where EventType in ("DriftDetected", "ExceptionExpired")
 | summarize arg_max(TimeGenerated, *) by DriftId
+| where DriftId !in (bereitsGemeldet)
 | project TimeGenerated, DriftId, EventType, TenantId, TenantName, Workload, ResourceType, ResourceName,
-          Property, ExpectedValue, ActualValue, Baseline, BaselineVersion, MonitorId, Severity,
-          FirstDetected, CockpitUrl
+          Property, Baseline, BaselineVersion, MonitorId, Severity, FirstDetected, CockpitUrl

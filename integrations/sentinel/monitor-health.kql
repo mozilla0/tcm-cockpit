@@ -1,0 +1,23 @@
+// TCM-Cockpit: Überwachung gestört
+// Das Cockpit sendet nach jedem Monitor-Lauf pro Tenant MonitorRunSucceeded oder MonitorRunFailed.
+// Alarm, wenn ein Lauf fehlschlägt oder ein bekannter Tenant seit 13 Stunden (zwei Läufe plus Reserve)
+// keinen erfolgreichen Lauf mehr meldet, z. B. weil dem TCM-Dienstprinzipal Rechte entzogen wurden.
+let erwartet = 13h;
+let bekannt = TCMDrift_CL
+    | where TimeGenerated > ago(7d)
+    | where EventType in ("MonitorRunSucceeded", "MonitorRunFailed")
+    | summarize arg_max(TimeGenerated, TenantName) by TenantId;
+let erfolgreich = TCMDrift_CL
+    | where TimeGenerated > ago(erwartet)
+    | where EventType == "MonitorRunSucceeded"
+    | distinct TenantId;
+let fehlgeschlagen = TCMDrift_CL
+    | where ingestion_time() > ago(1h)
+    | where EventType == "MonitorRunFailed"
+    | summarize arg_max(TimeGenerated, *) by TenantId, MonitorId
+    | project TimeGenerated, TenantId, TenantName, MonitorId, Art = "Lauf fehlgeschlagen", Grund = Details;
+let ausgeblieben = bekannt
+    | join kind=leftanti erfolgreich on TenantId
+    | project TimeGenerated = now(), TenantId, TenantName, MonitorId = "", Art = "Lauf ausgeblieben",
+              Grund = "Kein erfolgreicher Monitor-Lauf seit 13 Stunden";
+union fehlgeschlagen, ausgeblieben

@@ -62,6 +62,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       <sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
         <h1 style="margin: 0 0 4px; font-size: 24px">Übersicht</h1>
         <p style="margin: 0 0 20px; color: #5B606B">Stand des letzten Monitor-Laufs vom {{lastRunText}}</p>
+        <sc-for list="{{healthIssues}}" as="h" hint-placeholder-count="1">
+          <div role="alert" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 8px; border: 1px solid #F1B5B5; background: #FDECEC; color: #7A1D22; margin-bottom: 20px; font-size: 13px">
+            <span style="flex: 1 1 320px"><strong>Überwachung gestört: {{h.name}}.</strong> {{h.text}} (seit {{h.since}}). Drifts dieser Ressourcen werden nicht erkannt; an Sentinel gemeldet (MonitorRunFailed).</span>
+            <button type="button" onClick="{{h.open}}" style="height: 30px; padding: 0 12px; border: 1px solid #E8A3A3; border-radius: 6px; background: #FFFFFF; font-size: 12px">Tenant prüfen</button>
+          </div>
+        </sc-for>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px">
           <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; padding: 16px"><div style="color: #5B606B; font-size: 13px">Tenants</div><div style="font-size: 28px; font-weight: 700">{{kpi.tenants}}</div><div style="font-size: 12px; color: #5B606B">{{kpi.tenantsSub}}</div></div>
           <div style="background: #FFFFFF; border: 1px solid #E1E3E8; border-radius: 10px; padding: 16px"><div style="color: #5B606B; font-size: 13px">Aktive Drifts</div><div style="font-size: 28px; font-weight: 700; color: #A4262C">{{kpi.active}}</div><div style="font-size: 12px; color: #5B606B">{{kpi.activeSub}}</div></div>
@@ -77,6 +83,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
                 <span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 10px; white-space: nowrap; background: {{t.badgeBg}}; color: {{t.badgeColor}}">{{t.badge}}</span>
               </div>
               <div style="font-size: 12px; color: #5B606B">{{t.wlText}}</div>
+              <sc-if value="{{t.healthBad}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; font-weight: 600; color: #A4262C">Überwachung gestört seit {{t.healthSince}}</div></sc-if>
               <div style="font-size: 12px; color: #5B606B">Ressourcen pro Tag {{t.resText}}</div>
               <div style="height: 6px; background: #EEF0F3; border-radius: 3px"><div style="height: 6px; border-radius: 3px; background: #0F6CBD; width: {{t.resPct}}"></div></div>
               <button type="button" onClick="{{t.open}}" style="align-self: flex-start; height: 32px; padding: 0 12px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">{{t.openLabel}}</button>
@@ -106,12 +113,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
         <sc-if value="{{showOnboarding}}" hint-placeholder-val="{{ false }}">
           <div style="background: #FFFFFF; border: 1px solid #C9DDF2; border-radius: 10px; padding: 20px; margin-bottom: 20px">
             <h2 style="margin: 0 0 4px; font-size: 16px">Onboarding: Seeblick Hotel AG</h2>
-            <p style="margin: 0 0 16px; color: #5B606B; font-size: 13px">Ein globaler Admin des Kunden meldet sich einmalig an. Danach läuft alles app-only mit Zertifikat.</p>
+            <p style="margin: 0 0 16px; color: #5B606B; font-size: 13px">Ein Admin des Kunden meldet sich einmalig über die separate Onboarding-App an. Deren hohe Rechte werden am Ende automatisch entfernt; danach überwacht nur die Lese-App (app-only).</p>
             <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px">
-              <li><strong>Admin-Consent</strong> für die Cockpit-App erteilt <span style="color: #0E6B0E; font-weight: 600">· erledigt</span></li>
+              <li><strong>Admin-Consent</strong> für Lese-App (<span style="font-family: ui-monospace, Consolas, monospace">ConfigurationMonitoring.Read.All</span>) und Schreib-App erteilt <span style="color: #0E6B0E; font-weight: 600">· erledigt</span></li>
               <li><strong>TCM-Dienstprinzipal</strong> (03b07b79-…) und «M365 Admin Services» angelegt <span style="color: #0E6B0E; font-weight: 600">· erledigt</span></li>
               <li><strong>Leserechte pro Workload</strong> zuweisen: Entra, Exchange, Teams <span style="color: #8A3B00; font-weight: 600">· Exchange fehlt noch</span></li>
               <li><strong>Test-Snapshot</strong> mit 3 Ressourcen <span style="color: #5B606B">· wartet</span></li>
+              <li><strong>Onboarding-Rechte entfernen</strong> (<span style="font-family: ui-monospace, Consolas, monospace">Application.ReadWrite.All</span>, <span style="font-family: ui-monospace, Consolas, monospace">AppRoleAssignment.ReadWrite.All</span>) und Entfernung prüfen <span style="color: #5B606B">· automatisch nach Schritt 4</span></li>
             </ol>
             <div style="display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap">
               <button type="button" style="height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600">Exchange-Berechtigung zuweisen</button>
@@ -203,7 +211,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
             <button type="button" onClick="{{compareWithCurrent}}" style="height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600">Mit neuestem Stand vergleichen</button>
             <button type="button" onClick="{{baselineFromSnap}}" style="height: 36px; padding: 0 16px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF">Als Baseline übernehmen</button>
-            <button type="button" style="height: 36px; padding: 0 16px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF">JSON herunterladen</button>
+            <button type="button" style="height: 36px; padding: 0 16px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF">Export beantragen</button>
           </div>
         </div>
         <sc-if value="{{openIsArchive}}" hint-placeholder-val="{{ false }}">
@@ -479,25 +487,36 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
                     <div style="display: flex; flex-wrap: wrap; gap: 10px">
                       <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5B606B; flex: 1 1 140px">Gültig für
                         <select value="{{excForm.days}}" onChange="{{excDays}}" style="height: 34px; padding: 0 8px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px; color: #1B1D22">
-                          <option value="30">30 Tage</option><option value="90">90 Tage</option><option value="180">180 Tage (Maximum)</option>
+                          <sc-for list="{{excDayOptions}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.t}}</option></sc-for>
                         </select>
                       </label>
                       <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5B606B; flex: 1 1 180px">Geltungsbereich
                         <select value="{{excForm.scope}}" onChange="{{excScope}}" style="height: 34px; padding: 0 8px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px; color: #1B1D22">
-                          <option value="tenant">Nur dieser Tenant</option><option value="all">Alle Tenants mit dieser Baseline</option>
+                          <sc-for list="{{excScopeOptions}}" as="o" hint-placeholder-count="2"><option value="{{o.v}}">{{o.t}}</option></sc-for>
                         </select>
                       </label>
                     </div>
-                    <div style="font-size: 12px; color: #5B606B">Der Drift bleibt protokolliert und erscheint im Monatsbericht, löst aber keine Meldung und keinen Sentinel-Incident mehr aus. Nach Ablauf wird er wieder aktiv. Soll die Abweichung dauerhaft gelten, besser «Ist als neues Soll übernehmen».</div>
+                    <sc-if value="{{excHigh}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #A4262C; font-weight: 600">Schweregrad Hoch: höchstens 30 Tage und nur für diesen Tenant.</div></sc-if>
+                    <div style="font-size: 12px; color: #5B606B">Wird erst aktiv, wenn eine zweite Person freigibt. Danach bleibt der Drift protokolliert und im Monatsbericht, erzeugt aber keine Drift-Meldung mehr; Sentinel erhält einen Prüf-Incident (DriftExcepted). Nach Ablauf wird der Drift wieder aktiv.</div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap">
-                      <button type="button" onClick="{{saveException}}" disabled="{{excInvalid}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: {{excSaveBg}}; color: #FFFFFF; font-weight: 600; font-size: 13px">Ausnahme speichern</button>
+                      <button type="button" onClick="{{saveException}}" disabled="{{excInvalid}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: {{excSaveBg}}; color: #FFFFFF; font-weight: 600; font-size: 13px">Zur Freigabe einreichen</button>
                       <button type="button" onClick="{{toggleExcForm}}" style="height: 34px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Abbrechen</button>
+                    </div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{drift.hasPending}}" hint-placeholder-val="{{ false }}">
+                  <div style="padding: 12px 14px; border-radius: 8px; border: 1px solid #F2C79B; background: #FFF7EF; font-size: 13px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 8px">
+                    <div><span style="font-weight: 600">Freigabe ausstehend (Vier-Augen-Prinzip):</span> {{drift.pendingText}}</div>
+                    <div style="font-size: 12px; color: #5B606B">Die antragstellende Person kann nicht selbst freigeben. Freigabe und Antrag stehen im Audit-Log und gehen an Sentinel.</div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                      <button type="button" onClick="{{approvePending}}" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600; font-size: 12px">Als zweite Person freigeben (Demo: R. Brunner)</button>
+                      <button type="button" onClick="{{withdrawPending}}" style="height: 32px; padding: 0 12px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 12px">Antrag zurückziehen</button>
                     </div>
                   </div>
                 </sc-if>
                 <sc-if value="{{drift.isRemediated}}" hint-placeholder-val="{{ false }}">
                   <div style="padding: 10px 12px; border-radius: 8px; border: 1px solid #B7DDB7; background: #F3FAF3; font-size: 13px; margin-bottom: 16px">
-                    <div style="font-weight: 600; margin-bottom: 2px">Im Cockpit korrigiert</div>
+                    <div style="font-weight: 600; margin-bottom: 2px">{{drift.remTitle}}</div>
                     <div style="color: #3D424C">{{drift.remText}}</div>
                   </div>
                 </sc-if>
@@ -505,7 +524,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
                   <div style="padding: 14px; border-radius: 8px; border: 1px solid #C9DDF2; background: #F7FAFE; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px">
                     <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
                       <span style="font-weight: 600; font-size: 14px">Drift korrigieren</span>
-                      <span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #FDF0E6; color: #8A3B00">Preview · Graph beta</span>
+                      <span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #FDF0E6; color: #8A3B00">Preview · Graph beta · nur Test-Tenants</span>
                     </div>
                     <div style="font-size: 13px">Setzt <span style="font-family: ui-monospace, Consolas, monospace">{{drift.prop}}</span> von <span style="font-family: ui-monospace, Consolas, monospace">{{drift.ist}}</span> zurück auf <span style="font-family: ui-monospace, Consolas, monospace">{{drift.soll}}</span>. TCM ändert den Kunden-Tenant sofort und meldet Erfolg oder Fehler.</div>
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; font-size: 12px">
@@ -513,19 +532,27 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
                       <div style="padding: 8px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #E1E3E8"><div style="color: #5B606B">Delegiertes Recht am TCM-Dienstprinzipal</div><div style="font-weight: 600; color: #1B1D22; font-family: ui-monospace, Consolas, monospace; word-break: break-word">{{drift.remPerm}}</div></div>
                     </div>
                     <pre style="margin: 0; padding: 10px 12px; background: #1B1D22; color: #E8EAED; border-radius: 6px; font-size: 12px; overflow-x: auto; white-space: pre">{{drift.remRequest}}</pre>
-                    <div style="font-size: 12px; color: #5B606B">Nur mit Ihrer eigenen Anmeldung (delegiert) möglich, nicht app-only. Sie melden sich dafür einmal im Kunden-Tenant an; die Aktion steht im Audit-Log.</div>
+                    <ol style="margin: 0; padding-left: 18px; font-size: 12px; color: #3D424C; display: flex; flex-direction: column; gap: 2px">
+                      <li>Antrag hier, Freigabe durch eine zweite Person</li>
+                      <li>Rolle per PIM für 1 Stunde aktivieren, delegierte Anmeldung (kein gespeichertes Refresh-Token)</li>
+                      <li>Schreibrecht am TCM-Dienstprinzipal befristet vergeben, Vorher-Snapshot der Ressource erstellen</li>
+                      <li>remediate ausführen, danach Schreibrecht wieder entfernen</li>
+                    </ol>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap">
-                      <button type="button" onClick="{{remediate}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600; font-size: 13px">Anmelden und korrigieren</button>
+                      <button type="button" onClick="{{remediate}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600; font-size: 13px">Korrektur beantragen</button>
                       <button type="button" onClick="{{toggleRemForm}}" style="height: 34px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Abbrechen</button>
                     </div>
                   </div>
+                </sc-if>
+                <sc-if value="{{drift.remNotTest}}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size: 12px; color: #5B606B; margin-bottom: 12px">Korrektur per TCM (Preview) ist nur in Test-Tenants freigeschaltet (hier: Muster AG). Bis zur allgemeinen Verfügbarkeit im Admin Center beheben oder Ist als neues Soll übernehmen.</div>
                 </sc-if>
                 <sc-if value="{{drift.remUnsupported}}" hint-placeholder-val="{{ false }}">
                   <div style="font-size: 12px; color: #5B606B; margin-bottom: 12px">Korrektur über TCM für <span style="font-family: ui-monospace, Consolas, monospace">{{drift.type}}</span> noch nicht unterstützt: im Admin Center beheben oder Ist als neues Soll übernehmen.</div>
                 </sc-if>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap">
                   <sc-if value="{{drift.canRemediate}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{toggleRemForm}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600; font-size: 13px">Drift korrigieren</button></sc-if>
-                  <button type="button" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Ist als neues Soll übernehmen</button>
+                  <sc-if value="{{drift.canAccept}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{requestAccept}}" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Ist als neues Soll übernehmen</button></sc-if>
                   <sc-if value="{{drift.canExcept}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{toggleExcForm}}" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Ausnahme erfassen</button></sc-if>
                   <sc-if value="{{drift.isExcepted}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{removeException}}" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Ausnahme aufheben</button></sc-if>
                   <button type="button" onClick="{{driftToSnapshots}}" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Letzte Stände ansehen</button>
@@ -570,14 +597,14 @@ const CATALOG = [
 ];
 
 const TENANTS = [
-  { id: 'muster', name: 'Muster AG', domain: 'muster.ch', wl: ['Entra', 'Exchange', 'Teams', 'Intune'], onb: '2026-10-01T10:15', bg: 'bg-admin@muster.ch', disc: 'Externe E-Mail – Vorsicht bei Links', manual: [['2026-11-28T16:42', 'Manuell: vor Anpassung CA-Richtlinien']] },
-  { id: 'beispiel', name: 'Beispiel GmbH', domain: 'beispiel.ch', wl: ['Entra', 'Exchange', 'Intune'], onb: '2026-10-08T09:30', bg: 'notfall@beispiel.ch', disc: '[EXTERN]', manual: [] },
-  { id: 'alpen', name: 'Alpen Treuhand AG', domain: 'alpentreuhand.ch', wl: ['Entra', 'Exchange', 'Intune', 'Purview'], onb: '2026-10-15T14:00', bg: 'bg01@alpentreuhand.ch', disc: 'Achtung: externe Nachricht', manual: [['2026-11-24T18:20', 'Manuell: nach Intune-Update']] },
-  { id: 'seeblick', name: 'Seeblick Hotel AG', domain: 'seeblick-hotel.ch', wl: ['Entra', 'Exchange', 'Teams'], onb: null, bg: '—', disc: '—', manual: [] },
-  { id: 'rhein', name: 'Rhein Logistik AG', domain: 'rheinlogistik.ch', wl: ['Entra', 'Exchange', 'Teams', 'Defender'], onb: '2026-11-03T08:45', bg: 'breakglass@rheinlogistik.ch', disc: '[EXTERN] Absender prüfen', manual: [] },
-  { id: 'praxis', name: 'Praxis am Park', domain: 'praxisampark.ch', wl: ['Entra', 'Exchange', 'Intune', 'Purview'], onb: '2026-11-10T11:00', bg: 'admin-notfall@praxisampark.ch', disc: 'Externe Nachricht – keine Patientendaten', manual: [] },
-  { id: 'sonnenhang', name: 'Bergbahnen Sonnenhang AG', domain: 'sonnenhang.ch', wl: ['Entra', 'Exchange', 'Teams', 'Intune', 'Defender'], onb: '2026-10-20T16:30', bg: 'bg@sonnenhang.ch', disc: '[EXTERN]', manual: [['2026-11-30T09:12', 'Manuell: vor Saisonstart']] },
-  { id: 'lindenhof', name: 'Stiftung Lindenhof', domain: 'lindenhof-stiftung.ch', wl: ['Entra', 'Exchange', 'Teams'], onb: '2026-11-17T09:00', bg: 'notzugang@lindenhof-stiftung.ch', disc: 'Externe E-Mail', manual: [] }
+  { id: 'muster', test: true, name: 'Muster AG', domain: 'muster.example', wl: ['Entra', 'Exchange', 'Teams', 'Intune'], onb: '2026-10-01T10:15', bg: 'bg-admin@muster.example', disc: 'Externe E-Mail – Vorsicht bei Links', manual: [['2026-11-28T16:42', 'Manuell: vor Anpassung CA-Richtlinien']] },
+  { id: 'beispiel', name: 'Beispiel GmbH', domain: 'beispiel.example', wl: ['Entra', 'Exchange', 'Intune'], onb: '2026-10-08T09:30', bg: 'notfall@beispiel.example', disc: '[EXTERN]', manual: [] },
+  { id: 'alpen', name: 'Alpen Treuhand AG', domain: 'alpentreuhand.example', wl: ['Entra', 'Exchange', 'Intune', 'Purview'], onb: '2026-10-15T14:00', bg: 'bg01@alpentreuhand.example', disc: 'Achtung: externe Nachricht', manual: [['2026-11-24T18:20', 'Manuell: nach Intune-Update']] },
+  { id: 'seeblick', name: 'Seeblick Hotel AG', domain: 'seeblick-hotel.example', wl: ['Entra', 'Exchange', 'Teams'], onb: null, bg: '—', disc: '—', manual: [] },
+  { id: 'rhein', name: 'Rhein Logistik AG', domain: 'rheinlogistik.example', wl: ['Entra', 'Exchange', 'Teams', 'Defender'], onb: '2026-11-03T08:45', bg: 'breakglass@rheinlogistik.example', disc: '[EXTERN] Absender prüfen', manual: [] },
+  { id: 'praxis', name: 'Praxis am Park', domain: 'praxisampark.example', wl: ['Entra', 'Exchange', 'Intune', 'Purview'], onb: '2026-11-10T11:00', bg: 'admin-notfall@praxisampark.example', disc: 'Externe Nachricht – keine Patientendaten', manual: [] },
+  { id: 'sonnenhang', name: 'Bergbahnen Sonnenhang AG', domain: 'sonnenhang.example', wl: ['Entra', 'Exchange', 'Teams', 'Intune', 'Defender'], onb: '2026-10-20T16:30', bg: 'bg@sonnenhang.example', disc: '[EXTERN]', manual: [['2026-11-30T09:12', 'Manuell: vor Saisonstart']] },
+  { id: 'lindenhof', health: { since: '2026-12-02T07:04', text: 'Exchange-Ressourcen nicht lesbar: dem TCM-Dienstprinzipal fehlt die Exchange-Rolle' }, name: 'Stiftung Lindenhof', domain: 'lindenhof-stiftung.example', wl: ['Entra', 'Exchange', 'Teams'], onb: '2026-11-17T09:00', bg: 'notzugang@lindenhof-stiftung.example', disc: 'Externe E-Mail', manual: [] }
 ];
 
 // [tenant, resource, erkannt, behoben, ist Drift (false = gewollte Änderung, Baseline nachgeführt)]
@@ -649,7 +676,7 @@ const BL_ITEMS = {
 };
 const blAssigned = (k) => TENANTS.filter((t) => t.onb && (k === 'grund' || (k === 'teams' && t.wl.indexOf('Teams') >= 0) || (k === 'mail' && t.wl.indexOf('Defender') >= 0)));
 
-const INITIAL = { exceptions: [{ tid: 'rhein', key: 'teamsExt', scope: 'tenant', until: T('2027-02-28T00:00'), reason: 'Teams-Chat mit privaten Konten bewusst erlaubt (Lieferanten-Fahrer)', by: 'M. Hummler', at: T('2026-11-28T09:30') }], excFormOpen: false, excForm: { reason: '', days: '90', scope: 'tenant' }, screen: 'overview', tenantFilter: 'alle', curTenant: 'muster', step: 0, extraSnaps: [], checked: [], openSnap: null, compareA: null, compareB: null, onlyChanges: true, driftStatus: 'aktiv', driftId: null, blId: 'grund', blVersion: 'v3', showOnboarding: false, showNewSnap: false, runMsg: null, wizard: false, wizStep: 1, wizSource: 'snap', wizSnapKey: null, wizOff: [], wizTenOff: [], wizMode: 'monitorOnly', wizTemplate: false, remediated: [], remFormOpen: false };
+const INITIAL = { exceptions: [{ tid: 'rhein', key: 'teamsExt', scope: 'tenant', until: T('2027-02-28T00:00'), reason: 'Teams-Chat mit privaten Konten bewusst erlaubt (Lieferanten-Fahrer)', by: 'M. Hummler', approvedBy: 'R. Brunner', at: T('2026-11-28T09:30') }], approvals: [], excFormOpen: false, excForm: { reason: '', days: '90', scope: 'tenant' }, screen: 'overview', tenantFilter: 'alle', curTenant: 'muster', step: 0, extraSnaps: [], checked: [], openSnap: null, compareA: null, compareB: null, onlyChanges: true, driftStatus: 'aktiv', driftId: null, blId: 'grund', blVersion: 'v3', showOnboarding: false, showNewSnap: false, runMsg: null, wizard: false, wizStep: 1, wizSource: 'snap', wizSnapKey: null, wizOff: [], wizTenOff: [], wizMode: 'monitorOnly', wizTemplate: false, remediated: [], remFormOpen: false };
 
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = Object.assign({}, INITIAL); }
@@ -674,7 +701,10 @@ class Component extends DCLogic {
       const snaps = snapshotsOf(t, now, st.extraSnaps).filter((s) => new Date(s.ts).getUTCMonth() === 11);
       const nb = ['grund', 'teams', 'mail'].filter((k) => blAssigned(k).indexOf(t) >= 0).length;
       return { id: t.id, name: t.name, domain: t.domain, wlText: t.wl.join(', '),
-        status: onb ? 'Onboarding' : 'bereit', statusBg: onb ? '#FDF0E6' : '#E9F5E9', statusColor: onb ? '#8A3B00' : '#0E6B0E',
+        healthBad: !!(t.health && T(t.health.since) <= now), healthSince: t.health ? fmt(T(t.health.since)) : '',
+        status: onb ? 'Onboarding' : (t.health && T(t.health.since) <= now ? 'gestört' : 'bereit'),
+        statusBg: onb ? '#FDF0E6' : (t.health && T(t.health.since) <= now ? '#FDECEC' : '#E9F5E9'),
+        statusColor: onb ? '#8A3B00' : (t.health && T(t.health.since) <= now ? '#A4262C' : '#0E6B0E'),
         monitors: nb + ' / 30', resText: resUsed + ' / 800', resPct: Math.round(resUsed / 8) + '%',
         snapQuota: snaps.reduce((a, s) => a + s.count, 0) + " / 20'000", drifts: act, driftColor: act ? '#A4262C' : '#0E6B0E',
         badge: onb ? 'Onboarding' : (act ? act + ' Drift' + (act > 1 ? 's' : '') : 'konform'),
@@ -698,24 +728,32 @@ class Component extends DCLogic {
       rowBg: d.id === st.driftId ? '#EBF3FC' : '#FFFFFF' });
     const driftList = drifts.filter((d) => (st.tenantFilter === 'alle' || d.tid === st.tenantFilter) && (st.driftStatus === 'alle' || d.status === st.driftStatus)).map(decorate);
     const drift0 = driftList.find((d) => d.id === st.driftId) || driftList[0];
+    const pendingOf = (d) => st.approvals.find((a) => a.driftId === d.id);
+    const isTest = (d) => !!(TENANTS.find((t) => t.id === d.tid) || {}).test;
     const HIGH = ['caMfa', 'caLegacy', 'autoFwd', 'guest', 'authApp', 'retention'];
     const sevOf = (d) => HIGH.indexOf(d.id.split('-').pop()) >= 0 ? 'Hoch' : 'Mittel';
     const drift = drift0 ? { ...drift0, severity: sevOf(drift0),
       sevBg: sevOf(drift0) === 'Hoch' ? '#FDECEC' : '#FDF0E6', sevColor: sevOf(drift0) === 'Hoch' ? '#A4262C' : '#8A3B00',
-      isExcepted: !!drift0.exception, canExcept: drift0.status === 'aktiv' && !st.excFormOpen && !st.remFormOpen,
-      canRemediate: drift0.status === 'aktiv' && !!REMEDIABLE[drift0.type] && !st.remFormOpen && !st.excFormOpen,
+      hasPending: !!pendingOf(drift0), pendingText: pendingOf(drift0) ? pendingOf(drift0).label + ' · beantragt von ' + pendingOf(drift0).by + ' am ' + fmt(pendingOf(drift0).at) : '',
+      isExcepted: !!drift0.exception, canExcept: drift0.status === 'aktiv' && !st.excFormOpen && !st.remFormOpen && !pendingOf(drift0),
+      canAccept: drift0.status === 'aktiv' && !pendingOf(drift0),
+      canRemediate: drift0.status === 'aktiv' && isTest(drift0) && !!REMEDIABLE[drift0.type] && !st.remFormOpen && !st.excFormOpen && !pendingOf(drift0),
+      remNotTest: drift0.status === 'aktiv' && !isTest(drift0) && !!REMEDIABLE[drift0.type],
       remUnsupported: drift0.status === 'aktiv' && !REMEDIABLE[drift0.type],
       remRole: REMEDIABLE[drift0.type] ? REMEDIABLE[drift0.type][0] : '', remPerm: REMEDIABLE[drift0.type] ? REMEDIABLE[drift0.type][1] : '',
       remRequest: 'POST /beta/admin/configurationManagement/configurationDrifts/{driftId}/remediate\nAuthorization: Bearer <delegiertes Token>',
       isRemediated: !!drift0.remediation,
-      remText: drift0.remediation ? 'remediate erfolgreich am ' + fmt(drift0.remediation.at) + ' durch ' + drift0.remediation.by + ' · Drift in TCM auf «fixed» gesetzt' : '',
+      remTitle: drift0.remediation && drift0.remediation.kind === 'accept' ? 'Als neues Soll übernommen' : 'Im Cockpit korrigiert',
+      remText: !drift0.remediation ? '' : drift0.remediation.kind === 'accept'
+        ? 'Ist-Wert ist ab ' + fmt(drift0.remediation.at) + ' das Soll für diesen Tenant (Baseline-Parameter) · beantragt von ' + drift0.remediation.by + ', freigegeben von ' + drift0.remediation.approvedBy
+        : 'remediate erfolgreich am ' + fmt(drift0.remediation.at) + ' · beantragt von ' + drift0.remediation.by + ', freigegeben von ' + drift0.remediation.approvedBy + ' · Vorher-Snapshot gespeichert, PIM-Rolle und Schreibrecht wieder entfernt',
       excUntil: drift0.exception ? fmt(drift0.exception.until).split(',')[0] : '',
-      excText: drift0.exception ? drift0.exception.reason + ' · erfasst von ' + drift0.exception.by + ' am ' + fmt(drift0.exception.at).split(',')[0] + (drift0.exception.scope === 'all' ? ' · gilt für alle Tenants' : ' · nur dieser Tenant') : '',
-      sentinel: drift0.remediation ? 'DriftResolved gesendet ' + fmt(drift0.remediation.at + 60000) + ' (Korrektur im Cockpit) · Incident automatisch geschlossen' : drift0.exception ? 'Ausnahme aktiv: keine neuen Meldungen; Incident mit Begründung geschlossen (Status «Benign Positive»)' : drift0.fixed
+      excText: drift0.exception ? drift0.exception.reason + ' · erfasst von ' + drift0.exception.by + (drift0.exception.approvedBy ? ', freigegeben von ' + drift0.exception.approvedBy : '') + ' am ' + fmt(drift0.exception.at).split(',')[0] + (drift0.exception.scope === 'all' ? ' · gilt für alle Tenants' : ' · nur dieser Tenant') : '',
+      sentinel: drift0.remediation ? 'DriftResolved gesendet ' + fmt(drift0.remediation.at + 60000) + ' (Korrektur im Cockpit) · Incident automatisch geschlossen' : drift0.exception ? 'DriftExcepted gemeldet: Prüf-Incident für das SOC; Drift-Incident mit Begründung geschlossen («Benign Positive»)' : drift0.fixed
         ? 'DriftDetected gesendet ' + fmt(drift0.start + 60000) + ', DriftResolved gesendet ' + fmt(drift0.end + 60000) + ' · Incident automatisch geschlossen'
-        : 'DriftDetected an TCMDrift_CL gesendet ' + fmt(drift0.start + 60000) + ' · Incident «TCM-Drift: ' + drift0.resource + '» offen',
+        : 'DriftDetected an TCMDrift_CL gesendet ' + fmt(drift0.start + 60000) + ' · Incident «TCM-Drift: ' + drift0.resource + '» offen · Soll/Ist-Werte nicht übertragen',
       history: [{ text: fmt(drift0.start) + ' · erstmals erkannt' }]
-      .concat(drift0.fixed ? [{ text: fmt(drift0.end) + (drift0.remediation ? ' · im Cockpit korrigiert (remediate)' : ' · behoben') }, { text: 'In TCM bis ' + fmt(drift0.end + 30 * DAY).split(',')[0] + ' sichtbar, im Cockpit dauerhaft' }] : (drift0.start < now ? [{ text: fmt(now) + (drift0.exception ? ' · weiterhin abweichend (ausgenommen)' : ' · weiterhin aktiv (letzter Lauf)') }] : [])) } : null;
+      .concat(drift0.fixed ? [{ text: fmt(drift0.end) + (drift0.remediation ? (drift0.remediation.kind === 'accept' ? ' · als neues Soll übernommen (freigegeben)' : ' · im Cockpit korrigiert (remediate, freigegeben)') : ' · behoben') }, { text: 'In TCM bis ' + fmt(drift0.end + 30 * DAY).split(',')[0] + ' sichtbar, im Cockpit dauerhaft' }] : (drift0.start < now ? [{ text: fmt(now) + (drift0.exception ? ' · weiterhin abweichend (ausgenommen)' : ' · weiterhin aktiv (letzter Lauf)') }] : [])) } : null;
 
     // Snapshots
     const snapsRaw = curT ? snapshotsOf(curT, now, st.extraSnaps) : [];
@@ -781,7 +819,7 @@ class Component extends DCLogic {
       return { key: k, wl: c.wl, name: c.name.replace('{d}', '{domain}'), prop: c.prop, value: shown, on, bg: on ? '#FFFFFF' : '#F5F6F8', rawValue: shown, type: c.type,
         toggle: () => { const o = this.state.wizOff; set({ wizOff: on ? o.concat([k]) : o.filter((x) => x !== k) }); } }; });
     const wizOn = wizItems.filter((w) => w.on);
-    const wizTenantsRaw = TENANTS.filter((t) => t.onb);
+    const wizTenantsRaw = TENANTS.filter((t) => t.onb && (st.wizMode !== 'applyOnce' || t.test));
     const applyOnce = st.wizMode === 'applyOnce';
     const runs = applyOnce ? 1 : 4;
     const wizTenants = wizTenantsRaw.map((t) => { const on = st.wizTenOff.indexOf(t.id) < 0;
@@ -796,7 +834,7 @@ class Component extends DCLogic {
     const wizUnsupported = wizOn.filter((w) => !REMEDIABLE[w.type]);
     const wizModes = [
       ['monitorOnly', 'Überwachen', 'Prüft alle 6 Stunden und meldet Drifts. Ändert nichts im Tenant. App-only, v1.0.'],
-      ['applyOnce', 'Einmal anwenden (Preview)', 'Setzt die Soll-Werte einmalig im Tenant. Delegierte Anmeldung nötig, Graph beta; zählt jede Ressource einmal gegen das Tageskontingent.']
+      ['applyOnce', 'Einmal anwenden (Preview)', 'Setzt die Soll-Werte einmalig im Tenant. Nur Test-Tenants, ein Tenant pro Freigabe, Vorher-Snapshot automatisch. Delegiert, Graph beta.']
     ].map((m) => ({ code: m[0], title: m[1], text: m[2], on: st.wizMode === m[0], pick: () => set({ wizMode: m[0] }),
       bg: st.wizMode === m[0] ? '#EBF3FC' : '#FFFFFF', border: st.wizMode === m[0] ? '2px solid #0F6CBD' : '1px solid #E1E3E8' }));
     const srcText = st.wizSource === 'snap' ? (wizSnap ? wizSnap.text : '') : (st.wizSource === 'catalog' ? 'Katalog' : 'Import M365DSC');
@@ -823,7 +861,7 @@ class Component extends DCLogic {
     const sortOld = (ids) => ids.map(snapById).filter((x) => x).sort((a, b) => a.ts - b.ts);
     const wizNext = () => {
       if (st.wizStep < 3) set({ wizStep: st.wizStep + 1 });
-      else set({ wizard: false, wizStep: 1, runMsg: { title: 'Vorlage angelegt:', text: wizOn.length + ' Ressourcen, ' + (applyOnce ? 'applyOnce-Läufe' : 'Monitore') + ' für ' + wizTenants.filter((t) => t.on).length + ' Tenants werden in TCM erstellt' + (st.wizTemplate ? ', Vorlage als configurationTemplate v1 gespeichert.' : '.') } });
+      else set({ wizard: false, wizStep: 1, runMsg: { title: 'Zur Freigabe eingereicht:', text: 'Vorlage mit ' + wizOn.length + ' Ressourcen für ' + wizTenants.filter((t) => t.on).length + ' Tenant(s), Modus ' + (applyOnce ? 'Einmal anwenden' : 'Überwachen') + '. Nach Freigabe durch eine zweite Person ' + (applyOnce ? 'werden Vorher-Snapshots erstellt und die Werte gesetzt' : 'werden die Monitore angelegt') + (st.wizTemplate ? '; zusätzlich als configurationTemplate gespeichert.' : '.') } });
     };
     const wq = wizOn.length * runs;
 
@@ -835,6 +873,8 @@ class Component extends DCLogic {
       hasRunMsg: !!st.runMsg, runTitle: st.runMsg ? st.runMsg.title : '', runMsg: st.runMsg ? st.runMsg.text : '', closeRunMsg: () => set({ runMsg: null }),
       isOverview: st.screen === 'overview', isTenants: st.screen === 'tenants', isSnapshots: st.screen === 'snapshots', isViewer: st.screen === 'viewer',
       isCompare: st.screen === 'compare', isBaselines: st.screen === 'baselines', isDrifts: st.screen === 'drifts',
+      healthIssues: TENANTS.filter((t) => t.health && T(t.health.since) <= now).map((t) => ({ name: t.name, text: t.health.text, since: fmt(T(t.health.since)),
+        open: () => set({ screen: 'tenants', tenantFilter: 'alle' }) })),
       activeDrifts: activeAll.map(decorate), noActive: activeAll.length === 0,
       showOnboarding: st.showOnboarding, toggleOnboarding: () => set({ showOnboarding: !st.showOnboarding }),
       cur: curT ? { name: curT.name, wlCounts: curT.wl.map((w) => ({ label: w + ' (' + tenantResources(curT).filter((c) => c.wl === w).length + ' Ressourcen)' })),
@@ -868,26 +908,38 @@ class Component extends DCLogic {
       wizQuotaText: wizOn.length + ' Ressourcen ausgewählt: ' + wq + ' Prüfungen pro Tag und Tenant bei «Überwachen» (Limite 800 über alle Monitore; «Einmal anwenden» zählt jede Ressource nur einmal).',
       wizQuotaColor: wq > 200 ? '#8A3B00' : '#5B606B',
       wizTenants, wizJson, wizCanBack: st.wizStep > 1, wizBack: () => set({ wizStep: st.wizStep - 1 }), wizNext,
-      wizNextLabel: st.wizStep === 3 ? (applyOnce ? 'Vorlage anlegen und einmal anwenden' : 'Vorlage anlegen und Monitore erstellen') : 'Weiter',
+      wizNextLabel: st.wizStep === 3 ? 'Zur Freigabe einreichen' : 'Weiter',
       wizModes, wizTemplate: st.wizTemplate, toggleWizTemplate: () => set({ wizTemplate: !st.wizTemplate }),
       wizApplyWarn: applyOnce && wizUnsupported.length > 0,
       wizApplyWarnText: wizUnsupported.length + ' von ' + wizOn.length + ' Ressourcen unterstützen «Einmal anwenden» in der Preview noch nicht (' + wizUnsupported.map((w) => w.name).slice(0, 3).join(', ') + (wizUnsupported.length > 3 ? ' …' : '') + '). Diese werden nur überwacht oder vorher abgewählt.',
       showExcForm: st.excFormOpen && !!drift && drift.status === 'aktiv', excForm: st.excForm,
-      toggleExcForm: () => set({ excFormOpen: !st.excFormOpen, remFormOpen: false, excForm: { reason: '', days: '90', scope: 'tenant' } }),
+      toggleExcForm: () => set({ excFormOpen: !st.excFormOpen, remFormOpen: false, excForm: { reason: '', days: drift && sevOf(drift) === 'Hoch' ? '30' : '90', scope: 'tenant' } }),
+      excHigh: !!drift && sevOf(drift) === 'Hoch',
+      excDayOptions: drift && sevOf(drift) === 'Hoch' ? [{ v: '30', t: '30 Tage (Maximum)' }] : [{ v: '30', t: '30 Tage' }, { v: '90', t: '90 Tage' }, { v: '180', t: '180 Tage (Maximum)' }],
+      excScopeOptions: drift && sevOf(drift) === 'Hoch' ? [{ v: 'tenant', t: 'Nur dieser Tenant' }] : [{ v: 'tenant', t: 'Nur dieser Tenant' }, { v: 'all', t: 'Alle Tenants mit dieser Baseline' }],
       excReason: (e) => set({ excForm: Object.assign({}, this.state.excForm, { reason: e.target.value }) }),
       excDays: (e) => set({ excForm: Object.assign({}, this.state.excForm, { days: e.target.value }) }),
       excScope: (e) => set({ excForm: Object.assign({}, this.state.excForm, { scope: e.target.value }) }),
       excInvalid: !st.excForm.reason.trim(), excSaveBg: st.excForm.reason.trim() ? '#0F6CBD' : '#8A8F99',
       saveException: () => { if (!drift || !this.state.excForm.reason.trim()) return; const f = this.state.excForm;
-        set({ excFormOpen: false, exceptions: st.exceptions.concat([{ tid: drift.tid, key: drift.id.split('-')[1], scope: f.scope, until: now + Number(f.days) * DAY, reason: f.reason.trim(), by: 'M. Hummler', at: now }]),
-          driftStatus: 'ausgenommen', runMsg: { title: 'Ausnahme gespeichert:', text: drift.resource + ' (' + drift.tenantName + ') bis ' + fmt(now + Number(f.days) * DAY).split(',')[0] + '. Sentinel-Incident wird geschlossen.' } }); },
+        const high = sevOf(drift) === 'Hoch', days = high ? Math.min(30, Number(f.days)) : Number(f.days), scope = high ? 'tenant' : f.scope;
+        set({ excFormOpen: false, driftId: drift.id, approvals: st.approvals.concat([{ type: 'exception', driftId: drift.id, tid: drift.tid, key: drift.id.split('-')[1], scope, days, reason: f.reason.trim(), by: 'M. Hummler', at: now,
+          label: 'Ausnahme ' + days + ' Tage (' + (scope === 'all' ? 'alle Tenants' : 'nur dieser Tenant') + '): «' + f.reason.trim() + '»' }]),
+          runMsg: { title: 'Zur Freigabe eingereicht:', text: 'Ausnahme für ' + drift.resource + ' (' + drift.tenantName + '). Wird erst nach Freigabe durch eine zweite Person aktiv.' } }); },
+      requestAccept: () => { if (!drift) return;
+        set({ driftId: drift.id, excFormOpen: false, remFormOpen: false, approvals: st.approvals.concat([{ type: 'accept', driftId: drift.id, by: 'M. Hummler', at: now, label: 'Ist als neues Soll übernehmen: ' + drift.prop + ' = ' + drift.ist }]) }); },
+      approvePending: () => { if (!drift) return; const a = pendingOf(drift); if (!a) return; const rest = st.approvals.filter((x) => x !== a);
+        if (a.type === 'exception') set({ approvals: rest, exceptions: st.exceptions.concat([{ tid: a.tid, key: a.key, scope: a.scope, until: now + a.days * DAY, reason: a.reason, by: a.by, approvedBy: 'R. Brunner', at: now }]), driftStatus: 'ausgenommen',
+          runMsg: { title: 'Ausnahme freigegeben:', text: drift.resource + ' (' + drift.tenantName + ') bis ' + fmt(now + a.days * DAY).split(',')[0] + '. DriftExcepted an Sentinel gemeldet.' } });
+        else set({ approvals: rest, remediated: st.remediated.concat([{ id: drift.id, at: now, by: a.by, approvedBy: 'R. Brunner', kind: a.type }]), driftStatus: 'behoben',
+          runMsg: { title: a.type === 'accept' ? 'Soll angepasst:' : 'Drift korrigiert:', text: drift.resource + ' (' + drift.tenantName + ')' + (a.type === 'accept' ? ': Ist-Wert gilt jetzt als Soll für diesen Tenant.' : ': ' + drift.prop + ' wieder ' + drift.soll + '. Vorher-Snapshot gespeichert, Schreibrecht entfernt.') + ' Sentinel-Incident wird geschlossen.' } }); },
+      withdrawPending: () => { if (!drift) return; set({ approvals: st.approvals.filter((x) => x.driftId !== drift.id) }); },
       removeException: () => { if (!drift) return; const k = drift.id.split('-')[1];
         set({ exceptions: st.exceptions.filter((e) => !(e.key === k && (e.scope === 'all' || e.tid === drift.tid))), driftStatus: 'aktiv' }); },
       showRemForm: st.remFormOpen && !!drift && drift.status === 'aktiv' && !!REMEDIABLE[drift.type],
       toggleRemForm: () => set({ remFormOpen: !st.remFormOpen, excFormOpen: false }),
       remediate: () => { if (!drift) return;
-        set({ remFormOpen: false, remediated: st.remediated.concat([{ id: drift.id, at: now, by: 'M. Hummler' }]), driftStatus: 'behoben', driftId: drift.id,
-          runMsg: { title: 'Drift korrigiert:', text: drift.resource + ' (' + drift.tenantName + '): ' + drift.prop + ' wieder ' + drift.soll + '. Sentinel-Incident wird geschlossen.' } }); },
+        set({ remFormOpen: false, driftId: drift.id, approvals: st.approvals.concat([{ type: 'remediate', driftId: drift.id, by: 'M. Hummler', at: now, label: 'Drift korrigieren (remediate): ' + drift.prop + ' zurück auf ' + drift.soll }]) }); },
       driftList, noDrifts: driftList.length === 0, drift: drift || {}, hasDrift: !!drift, noDriftSelected: !drift,
       driftTitleSuffix: st.tenantFilter === 'alle' ? ' · alle Tenants' : ' · ' + (curT ? curT.name : ''),
       driftToSnapshots: () => set({ screen: 'snapshots', tenantFilter: drift ? drift.tid : st.tenantFilter, curTenant: drift ? drift.tid : st.curTenant, checked: [] })

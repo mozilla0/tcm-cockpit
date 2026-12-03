@@ -11,11 +11,42 @@
     "Property": "AutoForwardEnabled",
     "ExpectedValue": "False",
     "ActualValue": "True",
+    "ValueMasked": false,
     "Baseline": "M365 Grundschutz",
     "BaselineVersion": "v3",
     "MonitorId": "00000000-0000-0000-0000-000000000000",
     "Severity": "High",
     "FirstDetected": "2026-12-02T12:04:00Z",
-    "CockpitUrl": "https://tcm-cockpit.example.ch/drifts/rhein-autoFwd"
+    "CockpitUrl": "https://tcm-cockpit.example/drifts/rhein-autoFwd"
+  },
+  {
+    "TimeGenerated": "2026-11-29T00:05:00Z",
+    "EventType": "DriftDetected",
+    "DriftId": "muster-caLegacy",
+    "TenantId": "00000000-0000-0000-0000-000000000000",
+    "TenantName": "Muster AG",
+    "Workload": "Entra",
+    "ResourceType": "microsoft.entra.conditionalaccesspolicy",
+    "ResourceName": "Bedingter Zugriff «Legacy-Auth blockieren»",
+    "Property": "excludeUsers",
+    "ExpectedValue": "[maskiert: 1 Eintrag, sha256:3f1c…]",
+    "ActualValue": "[maskiert: 2 Einträge, sha256:a92e…]",
+    "ValueMasked": true,
+    "Baseline": "M365 Grundschutz",
+    "BaselineVersion": "v3",
+    "MonitorId": "00000000-0000-0000-0000-000000000000",
+    "Severity": "High",
+    "FirstDetected": "2026-11-29T00:04:00Z",
+    "CockpitUrl": "https://tcm-cockpit.example/drifts/muster-caLegacy"
+  },
+  {
+    "TimeGenerated": "2026-12-02T06:06:00Z",
+    "EventType": "MonitorRunFailed",
+    "TenantId": "00000000-0000-0000-0000-000000000000",
+    "TenantName": "Stiftung Lindenhof",
+    "MonitorId": "00000000-0000-0000-0000-000000000000",
+    "Severity": "High",
+    "Details": "Exchange-Ressourcen nicht lesbar: dem TCM-Dienstprinzipal fehlt die Exchange-Rolle",
+    "CockpitUrl": "https://tcm-cockpit.example/tenants/lindenhof"
   }
 ]

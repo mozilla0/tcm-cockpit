@@ -1,0 +1,17 @@
+// TCM-Cockpit: sicherheitsrelevante Aktionen im Cockpit (Prüf-Incident für das SOC)
+// Jede Ausnahme, jede Übernahme eines Ist-Werts als Soll und jede Korrektur (remediate/applyOnce)
+// erzeugt einen Incident, auch wenn sie im Cockpit per Vier-Augen-Prinzip freigegeben wurde.
+// So bleibt sichtbar, wenn ein kompromittiertes Konto eine Abweichung «legalisiert».
+let bereitsGemeldet = SecurityAlert
+    | where TimeGenerated > ago(2h)
+    | where AlertName startswith "TCM-Aktion:"
+    | extend Key = extract(@"\[([^\]]+)\]$", 1, AlertName)
+    | distinct Key;
+TCMDrift_CL
+| where ingestion_time() > ago(1h)
+| where EventType in ("DriftExcepted", "DriftAccepted", "RemediationApplied", "ApplyOnceExecuted")
+| summarize arg_max(TimeGenerated, *) by DriftId, EventType
+| extend Key = strcat(DriftId, "|", EventType)
+| where Key !in (bereitsGemeldet)
+| project TimeGenerated, Key, EventType, DriftId, TenantId, TenantName, Workload, ResourceName, Property,
+          Severity, Actor, ApprovedBy, ExceptionReason, ExceptionUntil, CockpitUrl

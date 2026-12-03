@@ -64,7 +64,9 @@ with sync_playwright() as p:
     page.locator("main input[type=text]").fill("Weiterleitung an Disponenten bis Projektende nötig")
     page.locator("main input[type=text]").dispatch_event("change")
     shot(page, "08-ausnahme-erfassen.png")
-    btn("Abbrechen").click()
+    btn("Zur Freigabe einreichen").click()
+    shot(page, "13-vier-augen.png")
+    btn("Antrag zurückziehen").click()
     btn("Ausgenommen").click()
     shot(page, "09-ausnahme-aktiv.png")
 

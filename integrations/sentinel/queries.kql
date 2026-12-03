@@ -13,7 +13,7 @@ TCMDrift_CL
 TCMDrift_CL
 | summarize arg_max(TimeGenerated, *) by DriftId
 | where EventType == "DriftExcepted" and ExceptionUntil > now()
-| project TenantName, ResourceName, Property, ExpectedValue, ActualValue, ExceptionReason, ExceptionBy, ExceptionUntil
+| project TenantName, ResourceName, Property, ExceptionReason, Actor, ApprovedBy, ExceptionUntil
 | order by ExceptionUntil asc
 
 // ---------------------------------------------------------------
