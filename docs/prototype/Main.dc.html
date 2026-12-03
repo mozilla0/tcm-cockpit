@@ -337,6 +337,18 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
             </sc-if>
 
             <sc-if value="{{wizStep3}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px" role="radiogroup" aria-label="Modus">
+                <sc-for list="{{wizModes}}" as="m" hint-placeholder-count="2">
+                  <button type="button" role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="flex: 1 1 240px; text-align: left; padding: 12px 14px; border-radius: 10px; background: {{m.bg}}; border: {{m.border}}; color: #1B1D22; font-size: 14px">
+                    <div style="font-weight: 600; margin-bottom: 2px">{{m.title}} <span style="font-size: 12px; font-weight: 400; font-family: ui-monospace, Consolas, monospace; color: #5B606B">{{m.code}}</span></div>
+                    <div style="font-size: 13px; color: #5B606B">{{m.text}}</div>
+                  </button>
+                </sc-for>
+              </div>
+              <sc-if value="{{wizApplyWarn}}" hint-placeholder-val="{{ false }}">
+                <div style="padding: 10px 14px; border-radius: 8px; background: #FDF0E6; color: #8A3B00; margin-bottom: 12px; font-size: 13px">{{wizApplyWarnText}}</div>
+              </sc-if>
+              <label style="display: flex; gap: 8px; align-items: center; margin-bottom: 16px; font-size: 13px"><input type="checkbox" checked="{{wizTemplate}}" onChange="{{toggleWizTemplate}}">Zusätzlich als TCM-Vorlage speichern (<span style="font-family: ui-monospace, Consolas, monospace">configurationTemplate</span>, Preview, max. 3 Versionen)</label>
               <div style="display: flex; flex-wrap: wrap; gap: 16px">
                 <div style="flex: 1 1 260px">
                   <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px">Zuweisen an</div>
@@ -483,8 +495,37 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
                     </div>
                   </div>
                 </sc-if>
+                <sc-if value="{{drift.isRemediated}}" hint-placeholder-val="{{ false }}">
+                  <div style="padding: 10px 12px; border-radius: 8px; border: 1px solid #B7DDB7; background: #F3FAF3; font-size: 13px; margin-bottom: 16px">
+                    <div style="font-weight: 600; margin-bottom: 2px">Im Cockpit korrigiert</div>
+                    <div style="color: #3D424C">{{drift.remText}}</div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{showRemForm}}" hint-placeholder-val="{{ false }}">
+                  <div style="padding: 14px; border-radius: 8px; border: 1px solid #C9DDF2; background: #F7FAFE; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px">
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+                      <span style="font-weight: 600; font-size: 14px">Drift korrigieren</span>
+                      <span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #FDF0E6; color: #8A3B00">Preview · Graph beta</span>
+                    </div>
+                    <div style="font-size: 13px">Setzt <span style="font-family: ui-monospace, Consolas, monospace">{{drift.prop}}</span> von <span style="font-family: ui-monospace, Consolas, monospace">{{drift.ist}}</span> zurück auf <span style="font-family: ui-monospace, Consolas, monospace">{{drift.soll}}</span>. TCM ändert den Kunden-Tenant sofort und meldet Erfolg oder Fehler.</div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; font-size: 12px">
+                      <div style="padding: 8px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #E1E3E8"><div style="color: #5B606B">Ihre Rolle im Kunden-Tenant</div><div style="font-weight: 600; color: #1B1D22">{{drift.remRole}}</div></div>
+                      <div style="padding: 8px 10px; border-radius: 6px; background: #FFFFFF; border: 1px solid #E1E3E8"><div style="color: #5B606B">Delegiertes Recht am TCM-Dienstprinzipal</div><div style="font-weight: 600; color: #1B1D22; font-family: ui-monospace, Consolas, monospace; word-break: break-word">{{drift.remPerm}}</div></div>
+                    </div>
+                    <pre style="margin: 0; padding: 10px 12px; background: #1B1D22; color: #E8EAED; border-radius: 6px; font-size: 12px; overflow-x: auto; white-space: pre">{{drift.remRequest}}</pre>
+                    <div style="font-size: 12px; color: #5B606B">Nur mit Ihrer eigenen Anmeldung (delegiert) möglich, nicht app-only. Sie melden sich dafür einmal im Kunden-Tenant an; die Aktion steht im Audit-Log.</div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                      <button type="button" onClick="{{remediate}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600; font-size: 13px">Anmelden und korrigieren</button>
+                      <button type="button" onClick="{{toggleRemForm}}" style="height: 34px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Abbrechen</button>
+                    </div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{drift.remUnsupported}}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size: 12px; color: #5B606B; margin-bottom: 12px">Korrektur über TCM für <span style="font-family: ui-monospace, Consolas, monospace">{{drift.type}}</span> noch nicht unterstützt: im Admin Center beheben oder Ist als neues Soll übernehmen.</div>
+                </sc-if>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap">
-                  <button type="button" style="height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600; font-size: 13px">Ist als neues Soll übernehmen</button>
+                  <sc-if value="{{drift.canRemediate}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{toggleRemForm}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: #0F6CBD; color: #FFFFFF; font-weight: 600; font-size: 13px">Drift korrigieren</button></sc-if>
+                  <button type="button" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Ist als neues Soll übernehmen</button>
                   <sc-if value="{{drift.canExcept}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{toggleExcForm}}" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Ausnahme erfassen</button></sc-if>
                   <sc-if value="{{drift.isExcepted}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{removeException}}" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Ausnahme aufheben</button></sc-if>
                   <button type="button" onClick="{{driftToSnapshots}}" style="height: 36px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 6px; background: #FFFFFF; font-size: 13px">Letzte Stände ansehen</button>
@@ -551,6 +592,16 @@ const CHANGES = [
   ['lindenhof', 'smbInfo', '2026-11-22T13:04', null, false], ['lindenhof', 'caLegacy', '2026-12-02T19:04', null, true], ['lindenhof', 'teamsMeet', '2026-12-03T19:04', '2026-12-04T07:04', true]
 ].map((c) => ({ tid: c[0], key: c[1], start: T(c[2]), end: c[3] ? T(c[3]) : null, drift: c[4] }));
 
+// Korrektur (remediate) und applyOnce: nur diese Typen sind in der Preview unterstützt
+// Quelle: learn.microsoft.com/graph/utcm-remediation-applyonce-resources (Stand 17.11.2026)
+const REMEDIABLE = {
+  'microsoft.entra.conditionalaccesspolicy': ['Conditional Access Administrator', 'Policy.ReadWrite.ConditionalAccess (+ Lese-Rechte)'],
+  'microsoft.entra.authenticationmethodpolicy': ['Authentication Policy Administrator', 'Policy.ReadWrite.AuthenticationMethod'],
+  'microsoft.entra.authorizationpolicy': ['Privileged Role Administrator', 'Policy.ReadWrite.Authorization'],
+  'microsoft.exchange.remotedomain': ['Exchange Administrator', 'Exchange.Manage'],
+  'microsoft.exchange.hostedcontentfilterpolicy': ['Security Administrator oder Exchange Administrator', 'Exchange.Manage']
+};
+
 const sub = (s, t) => s.split('{d}').join(t.domain).split('{breakGlassAccount}').join(t.bg);
 const item = (k) => CATALOG.find((c) => c.key === k);
 const changeOf = (tid, k) => CHANGES.find((c) => c.tid === tid && c.key === k);
@@ -598,7 +649,7 @@ const BL_ITEMS = {
 };
 const blAssigned = (k) => TENANTS.filter((t) => t.onb && (k === 'grund' || (k === 'teams' && t.wl.indexOf('Teams') >= 0) || (k === 'mail' && t.wl.indexOf('Defender') >= 0)));
 
-const INITIAL = { exceptions: [{ tid: 'rhein', key: 'teamsExt', scope: 'tenant', until: T('2027-02-28T00:00'), reason: 'Teams-Chat mit privaten Konten bewusst erlaubt (Lieferanten-Fahrer)', by: 'M. Hummler', at: T('2026-11-28T09:30') }], excFormOpen: false, excForm: { reason: '', days: '90', scope: 'tenant' }, screen: 'overview', tenantFilter: 'alle', curTenant: 'muster', step: 0, extraSnaps: [], checked: [], openSnap: null, compareA: null, compareB: null, onlyChanges: true, driftStatus: 'aktiv', driftId: null, blId: 'grund', blVersion: 'v3', showOnboarding: false, showNewSnap: false, runMsg: null, wizard: false, wizStep: 1, wizSource: 'snap', wizSnapKey: null, wizOff: [], wizTenOff: [] };
+const INITIAL = { exceptions: [{ tid: 'rhein', key: 'teamsExt', scope: 'tenant', until: T('2027-02-28T00:00'), reason: 'Teams-Chat mit privaten Konten bewusst erlaubt (Lieferanten-Fahrer)', by: 'M. Hummler', at: T('2026-11-28T09:30') }], excFormOpen: false, excForm: { reason: '', days: '90', scope: 'tenant' }, screen: 'overview', tenantFilter: 'alle', curTenant: 'muster', step: 0, extraSnaps: [], checked: [], openSnap: null, compareA: null, compareB: null, onlyChanges: true, driftStatus: 'aktiv', driftId: null, blId: 'grund', blVersion: 'v3', showOnboarding: false, showNewSnap: false, runMsg: null, wizard: false, wizStep: 1, wizSource: 'snap', wizSnapKey: null, wizOff: [], wizTenOff: [], wizMode: 'monitorOnly', wizTemplate: false, remediated: [], remFormOpen: false };
 
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = Object.assign({}, INITIAL); }
@@ -607,7 +658,9 @@ class Component extends DCLogic {
     const set = (o) => this.setState(o);
     const now = BASE_NOW + st.step * 6 * H;
     const excOf = (d) => st.exceptions.find((e) => e.key === d.id.split('-')[1] && (e.scope === 'all' || e.tid === d.tid) && now < e.until);
-    const drifts = driftsAt(now).map((d) => { const e = d.status === 'aktiv' ? excOf(d) : null; return e ? { ...d, status: 'ausgenommen', exception: e } : d; });
+    const remOf = (d) => st.remediated.find((r) => r.id === d.id && r.at <= now);
+    const drifts = driftsAt(now).map((d) => { const r = d.status === 'aktiv' ? remOf(d) : null; return r ? { ...d, status: 'behoben', fixed: true, end: r.at, remediation: r } : d; })
+      .map((d) => { const e = d.status === 'aktiv' ? excOf(d) : null; return e ? { ...d, status: 'ausgenommen', exception: e } : d; });
     const activeAll = drifts.filter((d) => d.status === 'aktiv');
 
     const curId = st.tenantFilter === 'alle' ? st.curTenant : st.tenantFilter;
@@ -640,7 +693,7 @@ class Component extends DCLogic {
     const BADGE = { aktiv: ['#FDECEC', '#A4262C'], behoben: ['#E9F5E9', '#0E6B0E'], ausgenommen: ['#EEF0F3', '#3D424C'] };
     const decorate = (d) => ({ ...d, sinceText: fmt(d.start),
       when: d.fixed ? 'behoben ' + fmt(d.end) : (d.exception ? 'ausgenommen bis ' + fmt(d.exception.until).split(',')[0] : 'seit ' + fmt(d.start)),
-      open: () => set({ screen: 'drifts', driftId: d.id, driftStatus: d.status, excFormOpen: false }),
+      open: () => set({ screen: 'drifts', driftId: d.id, driftStatus: d.status, excFormOpen: false, remFormOpen: false }),
       badgeBg: BADGE[d.status][0], badgeColor: BADGE[d.status][1],
       rowBg: d.id === st.driftId ? '#EBF3FC' : '#FFFFFF' });
     const driftList = drifts.filter((d) => (st.tenantFilter === 'alle' || d.tid === st.tenantFilter) && (st.driftStatus === 'alle' || d.status === st.driftStatus)).map(decorate);
@@ -649,14 +702,20 @@ class Component extends DCLogic {
     const sevOf = (d) => HIGH.indexOf(d.id.split('-').pop()) >= 0 ? 'Hoch' : 'Mittel';
     const drift = drift0 ? { ...drift0, severity: sevOf(drift0),
       sevBg: sevOf(drift0) === 'Hoch' ? '#FDECEC' : '#FDF0E6', sevColor: sevOf(drift0) === 'Hoch' ? '#A4262C' : '#8A3B00',
-      isExcepted: !!drift0.exception, canExcept: drift0.status === 'aktiv' && !st.excFormOpen,
+      isExcepted: !!drift0.exception, canExcept: drift0.status === 'aktiv' && !st.excFormOpen && !st.remFormOpen,
+      canRemediate: drift0.status === 'aktiv' && !!REMEDIABLE[drift0.type] && !st.remFormOpen && !st.excFormOpen,
+      remUnsupported: drift0.status === 'aktiv' && !REMEDIABLE[drift0.type],
+      remRole: REMEDIABLE[drift0.type] ? REMEDIABLE[drift0.type][0] : '', remPerm: REMEDIABLE[drift0.type] ? REMEDIABLE[drift0.type][1] : '',
+      remRequest: 'POST /beta/admin/configurationManagement/configurationDrifts/{driftId}/remediate\nAuthorization: Bearer <delegiertes Token>',
+      isRemediated: !!drift0.remediation,
+      remText: drift0.remediation ? 'remediate erfolgreich am ' + fmt(drift0.remediation.at) + ' durch ' + drift0.remediation.by + ' · Drift in TCM auf «fixed» gesetzt' : '',
       excUntil: drift0.exception ? fmt(drift0.exception.until).split(',')[0] : '',
       excText: drift0.exception ? drift0.exception.reason + ' · erfasst von ' + drift0.exception.by + ' am ' + fmt(drift0.exception.at).split(',')[0] + (drift0.exception.scope === 'all' ? ' · gilt für alle Tenants' : ' · nur dieser Tenant') : '',
-      sentinel: drift0.exception ? 'Ausnahme aktiv: keine neuen Meldungen; Incident mit Begründung geschlossen (Status «Benign Positive»)' : drift0.fixed
+      sentinel: drift0.remediation ? 'DriftResolved gesendet ' + fmt(drift0.remediation.at + 60000) + ' (Korrektur im Cockpit) · Incident automatisch geschlossen' : drift0.exception ? 'Ausnahme aktiv: keine neuen Meldungen; Incident mit Begründung geschlossen (Status «Benign Positive»)' : drift0.fixed
         ? 'DriftDetected gesendet ' + fmt(drift0.start + 60000) + ', DriftResolved gesendet ' + fmt(drift0.end + 60000) + ' · Incident automatisch geschlossen'
         : 'DriftDetected an TCMDrift_CL gesendet ' + fmt(drift0.start + 60000) + ' · Incident «TCM-Drift: ' + drift0.resource + '» offen',
       history: [{ text: fmt(drift0.start) + ' · erstmals erkannt' }]
-      .concat(drift0.fixed ? [{ text: fmt(drift0.end) + ' · behoben' }, { text: 'In TCM bis ' + fmt(drift0.end + 30 * DAY).split(',')[0] + ' sichtbar, im Cockpit dauerhaft' }] : (drift0.start < now ? [{ text: fmt(now) + (drift0.exception ? ' · weiterhin abweichend (ausgenommen)' : ' · weiterhin aktiv (letzter Lauf)') }] : [])) } : null;
+      .concat(drift0.fixed ? [{ text: fmt(drift0.end) + (drift0.remediation ? ' · im Cockpit korrigiert (remediate)' : ' · behoben') }, { text: 'In TCM bis ' + fmt(drift0.end + 30 * DAY).split(',')[0] + ' sichtbar, im Cockpit dauerhaft' }] : (drift0.start < now ? [{ text: fmt(now) + (drift0.exception ? ' · weiterhin abweichend (ausgenommen)' : ' · weiterhin aktiv (letzter Lauf)') }] : [])) } : null;
 
     // Snapshots
     const snapsRaw = curT ? snapshotsOf(curT, now, st.extraSnaps) : [];
@@ -723,12 +782,23 @@ class Component extends DCLogic {
         toggle: () => { const o = this.state.wizOff; set({ wizOff: on ? o.concat([k]) : o.filter((x) => x !== k) }); } }; });
     const wizOn = wizItems.filter((w) => w.on);
     const wizTenantsRaw = TENANTS.filter((t) => t.onb);
+    const applyOnce = st.wizMode === 'applyOnce';
+    const runs = applyOnce ? 1 : 4;
     const wizTenants = wizTenantsRaw.map((t) => { const on = st.wizTenOff.indexOf(t.id) < 0;
       const used = tenantResources(t).filter((c) => c.bl && blAssigned(c.bl).indexOf(t) >= 0).length * 4;
-      return { name: t.name, on, param: 'heute ' + used + ' / 800 pro Tag, danach ' + (used + wizOn.length * 4),
+      return { name: t.name, on, param: 'heute ' + used + ' / 800 pro Tag, danach ' + (used + wizOn.length * runs) + (applyOnce ? ' (einmalig)' : ''),
         toggle: () => { const o = this.state.wizTenOff; set({ wizTenOff: on ? o.concat([t.id]) : o.filter((x) => x !== t.id) }); } }; });
     const jsonRes = wizOn.slice(0, 3).map((w) => '      {\n        "displayName": "' + w.name.replace(/"/g, '') + '",\n        "resourceType": "' + w.type + '",\n        "properties": { "' + w.prop + '": ' + (/^\[/.test(w.rawValue) ? w.rawValue : JSON.stringify(w.rawValue)) + ', "Ensure": "Present" }\n      }').join(',\n');
-    const wizJson = 'POST /v1.0/admin/configurationManagement/configurationMonitors\n{\n  "displayName": "Neue Vorlage v1",\n  "parameters": { "breakGlassAccount": "<pro Tenant>" },\n  "baseline": {\n    "displayName": "Neue Vorlage",\n    "resources": [\n' + jsonRes + (wizOn.length > 3 ? ',\n      … ' + (wizOn.length - 3) + ' weitere' : '') + '\n    ]\n  }\n}';
+    const jsonMore = (wizOn.length > 3 ? ',\n      … ' + (wizOn.length - 3) + ' weitere' : '');
+    const monitorJson = 'POST /' + (applyOnce ? 'beta' : 'v1.0') + '/admin/configurationManagement/configurationMonitors\n{\n  "displayName": "Neue Vorlage v1",\n  "mode": "' + st.wizMode + '",\n  "parameters": { "breakGlassAccount": "<pro Tenant>" },\n  "baseline": {\n    "displayName": "Neue Vorlage",\n    "resources": [\n' + jsonRes + jsonMore + '\n    ]\n  }\n}';
+    const templateJson = 'POST /beta/admin/configurationManagement/configurationTemplates\n{\n  "displayName": "Neue Vorlage",\n  "versions": [\n    {\n      "baseline": {\n        "displayName": "Neue Vorlage",\n        "resources": [ … ' + wizOn.length + ' Ressourcen wie unten … ]\n      }\n    }\n  ]\n}\n\n';
+    const wizJson = (st.wizTemplate ? templateJson : '') + monitorJson;
+    const wizUnsupported = wizOn.filter((w) => !REMEDIABLE[w.type]);
+    const wizModes = [
+      ['monitorOnly', 'Überwachen', 'Prüft alle 6 Stunden und meldet Drifts. Ändert nichts im Tenant. App-only, v1.0.'],
+      ['applyOnce', 'Einmal anwenden (Preview)', 'Setzt die Soll-Werte einmalig im Tenant. Delegierte Anmeldung nötig, Graph beta; zählt jede Ressource einmal gegen das Tageskontingent.']
+    ].map((m) => ({ code: m[0], title: m[1], text: m[2], on: st.wizMode === m[0], pick: () => set({ wizMode: m[0] }),
+      bg: st.wizMode === m[0] ? '#EBF3FC' : '#FFFFFF', border: st.wizMode === m[0] ? '2px solid #0F6CBD' : '1px solid #E1E3E8' }));
     const srcText = st.wizSource === 'snap' ? (wizSnap ? wizSnap.text : '') : (st.wizSource === 'catalog' ? 'Katalog' : 'Import M365DSC');
 
     const navDefs = [['overview', 'Übersicht'], ['tenants', 'Tenants'], ['snapshots', 'Snapshots'], ['compare', 'Vergleich'], ['baselines', 'Baselines'], ['drifts', 'Drifts']];
@@ -736,7 +806,7 @@ class Component extends DCLogic {
     const nav = navDefs.map((n) => ({ label: n[1] + (n[0] === 'drifts' ? ' (' + activeAll.length + ')' : ''), pick: () => set({ screen: n[0] }),
       bg: activeNav === n[0] ? '#EBF3FC' : 'transparent', color: activeNav === n[0] ? '#0F5299' : '#1B1D22', weight: activeNav === n[0] ? 600 : 400 }));
     const statusChips = [['aktiv', 'Aktiv'], ['ausgenommen', 'Ausgenommen'], ['behoben', 'Behoben'], ['alle', 'Alle']].map((c) => { const on = st.driftStatus === c[0];
-      return { label: c[1], pick: () => set({ driftStatus: c[0], driftId: null, excFormOpen: false }), bg: on ? '#0F6CBD' : '#FFFFFF', color: on ? '#FFFFFF' : '#1B1D22', border: on ? '#0F6CBD' : '#C9CDD4' }; });
+      return { label: c[1], pick: () => set({ driftStatus: c[0], driftId: null, excFormOpen: false, remFormOpen: false }), bg: on ? '#0F6CBD' : '#FFFFFF', color: on ? '#FFFFFF' : '#1B1D22', border: on ? '#0F6CBD' : '#C9CDD4' }; });
     const tenantChips = TENANTS.filter((t) => t.onb).map((t) => { const on = t.id === curId;
       return { name: t.name, pick: () => set({ curTenant: t.id, checked: [], compareA: null, compareB: null, openSnap: null }), bg: on ? '#0F6CBD' : '#FFFFFF', color: on ? '#FFFFFF' : '#1B1D22', border: on ? '#0F6CBD' : '#C9CDD4' }; });
 
@@ -753,9 +823,9 @@ class Component extends DCLogic {
     const sortOld = (ids) => ids.map(snapById).filter((x) => x).sort((a, b) => a.ts - b.ts);
     const wizNext = () => {
       if (st.wizStep < 3) set({ wizStep: st.wizStep + 1 });
-      else set({ wizard: false, wizStep: 1, runMsg: { title: 'Vorlage angelegt:', text: wizOn.length + ' Ressourcen, Monitore für ' + wizTenants.filter((t) => t.on).length + ' Tenants werden in TCM erstellt.' } });
+      else set({ wizard: false, wizStep: 1, runMsg: { title: 'Vorlage angelegt:', text: wizOn.length + ' Ressourcen, ' + (applyOnce ? 'applyOnce-Läufe' : 'Monitore') + ' für ' + wizTenants.filter((t) => t.on).length + ' Tenants werden in TCM erstellt' + (st.wizTemplate ? ', Vorlage als configurationTemplate v1 gespeichert.' : '.') } });
     };
-    const wq = wizOn.length * 4;
+    const wq = wizOn.length * runs;
 
     return {
       tenants, tenantCards, tenantFilter: st.tenantFilter, kpi, nav, statusChips, tenantChips,
@@ -789,18 +859,21 @@ class Component extends DCLogic {
       baselines, bl, blVersion: st.blVersion, blOldVersion, blResources, blResCount: blResources.length, blParams,
       pickBlVersion: (e) => set({ blVersion: e.target.value }),
       blSaveLabel: blOldVersion ? 'Als neue Version wiederherstellen' : 'Speichern und verteilen',
-      showWizard: st.wizard, openWizard: () => set({ wizard: true, wizStep: 1, wizOff: [], wizTenOff: [] }), closeWizard: () => set({ wizard: false, wizStep: 1 }),
+      showWizard: st.wizard, openWizard: () => set({ wizard: true, wizStep: 1, wizOff: [], wizTenOff: [], wizMode: 'monitorOnly', wizTemplate: false }), closeWizard: () => set({ wizard: false, wizStep: 1 }),
       wizStepNo: st.wizStep, wizStepName: ['Quelle wählen', 'Ressourcen und Soll-Werte', 'Tenants zuweisen'][st.wizStep - 1],
       wizStep1: st.wizStep === 1, wizStep2: st.wizStep === 2, wizStep3: st.wizStep === 3,
       wizSources, wizIsSnap: st.wizSource === 'snap', wizIsImport: st.wizSource === 'import',
       wizSnapKey: wizSnap ? wizSnap.id : '', wizSnapOptions: wizSnapAll, pickWizSnap: (e) => set({ wizSnapKey: e.target.value, wizOff: [] }),
       wizItems, wizSourceText: srcText,
-      wizQuotaText: wizOn.length + ' Ressourcen ausgewählt: ' + wq + ' Prüfungen pro Tag und Tenant (Limite 800 über alle Monitore).',
+      wizQuotaText: wizOn.length + ' Ressourcen ausgewählt: ' + wq + ' Prüfungen pro Tag und Tenant bei «Überwachen» (Limite 800 über alle Monitore; «Einmal anwenden» zählt jede Ressource nur einmal).',
       wizQuotaColor: wq > 200 ? '#8A3B00' : '#5B606B',
       wizTenants, wizJson, wizCanBack: st.wizStep > 1, wizBack: () => set({ wizStep: st.wizStep - 1 }), wizNext,
-      wizNextLabel: st.wizStep === 3 ? 'Vorlage anlegen und Monitore erstellen' : 'Weiter',
+      wizNextLabel: st.wizStep === 3 ? (applyOnce ? 'Vorlage anlegen und einmal anwenden' : 'Vorlage anlegen und Monitore erstellen') : 'Weiter',
+      wizModes, wizTemplate: st.wizTemplate, toggleWizTemplate: () => set({ wizTemplate: !st.wizTemplate }),
+      wizApplyWarn: applyOnce && wizUnsupported.length > 0,
+      wizApplyWarnText: wizUnsupported.length + ' von ' + wizOn.length + ' Ressourcen unterstützen «Einmal anwenden» in der Preview noch nicht (' + wizUnsupported.map((w) => w.name).slice(0, 3).join(', ') + (wizUnsupported.length > 3 ? ' …' : '') + '). Diese werden nur überwacht oder vorher abgewählt.',
       showExcForm: st.excFormOpen && !!drift && drift.status === 'aktiv', excForm: st.excForm,
-      toggleExcForm: () => set({ excFormOpen: !st.excFormOpen, excForm: { reason: '', days: '90', scope: 'tenant' } }),
+      toggleExcForm: () => set({ excFormOpen: !st.excFormOpen, remFormOpen: false, excForm: { reason: '', days: '90', scope: 'tenant' } }),
       excReason: (e) => set({ excForm: Object.assign({}, this.state.excForm, { reason: e.target.value }) }),
       excDays: (e) => set({ excForm: Object.assign({}, this.state.excForm, { days: e.target.value }) }),
       excScope: (e) => set({ excForm: Object.assign({}, this.state.excForm, { scope: e.target.value }) }),
@@ -810,6 +883,11 @@ class Component extends DCLogic {
           driftStatus: 'ausgenommen', runMsg: { title: 'Ausnahme gespeichert:', text: drift.resource + ' (' + drift.tenantName + ') bis ' + fmt(now + Number(f.days) * DAY).split(',')[0] + '. Sentinel-Incident wird geschlossen.' } }); },
       removeException: () => { if (!drift) return; const k = drift.id.split('-')[1];
         set({ exceptions: st.exceptions.filter((e) => !(e.key === k && (e.scope === 'all' || e.tid === drift.tid))), driftStatus: 'aktiv' }); },
+      showRemForm: st.remFormOpen && !!drift && drift.status === 'aktiv' && !!REMEDIABLE[drift.type],
+      toggleRemForm: () => set({ remFormOpen: !st.remFormOpen, excFormOpen: false }),
+      remediate: () => { if (!drift) return;
+        set({ remFormOpen: false, remediated: st.remediated.concat([{ id: drift.id, at: now, by: 'M. Hummler' }]), driftStatus: 'behoben', driftId: drift.id,
+          runMsg: { title: 'Drift korrigiert:', text: drift.resource + ' (' + drift.tenantName + '): ' + drift.prop + ' wieder ' + drift.soll + '. Sentinel-Incident wird geschlossen.' } }); },
       driftList, noDrifts: driftList.length === 0, drift: drift || {}, hasDrift: !!drift, noDriftSelected: !drift,
       driftTitleSuffix: st.tenantFilter === 'alle' ? ' · alle Tenants' : ' · ' + (curT ? curT.name : ''),
       driftToSnapshots: () => set({ screen: 'snapshots', tenantFilter: drift ? drift.tid : st.tenantFilter, curTenant: drift ? drift.tid : st.curTenant, checked: [] })

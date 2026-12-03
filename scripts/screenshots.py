@@ -5,6 +5,7 @@ Voraussetzung:  pip install playwright && playwright install chromium
 Aufruf:         python3 scripts/screenshots.py [--chrome /pfad/zu/chrome]
 """
 import argparse
+import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -70,5 +71,21 @@ with sync_playwright() as p:
     btn("Übersicht").click()
     btn("Lauf simulieren").click()
     shot(page, "10-simulation.png")
+
+    # Preview-Funktionen (Graph beta): Drift korrigieren, einmal anwenden, TCM-Vorlage
+    page.get_by_role("button", name=re.compile(r"^Drifts \(\d+\)$")).click()
+    btn("Aktiv").click()
+    page.locator("main button", has_text="MFA für Admins").first.click()
+    btn("Drift korrigieren").click()
+    shot(page, "11-drift-korrigieren.png", full=True)
+    btn("Abbrechen").click()
+
+    btn("Baselines").click()
+    btn("Neue Vorlage").click()
+    btn("Weiter").click()
+    btn("Weiter").click()
+    page.get_by_role("radio", name=re.compile("Einmal anwenden")).click()
+    page.get_by_label(re.compile("Zusätzlich als TCM-Vorlage")).check()
+    shot(page, "12-einmal-anwenden.png", full=True)
 
     browser.close()
